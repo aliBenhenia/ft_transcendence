@@ -104,7 +104,7 @@ const RegistrationForm: React.FC = () => {
   };
 
   return (
-    <div className="max-w-4xl mx-auto p-6 bg-[#221a3f] rounded-lg shadow-lg">
+    <div className="max-w-4xl mx-auto p-6 bg-brand-surface rounded-lg shadow-lg">
       {!registeredPlayers ? (
         <form onSubmit={handleSubmit} className="space-y-6">
           <h2 className="text-2xl font-bold text-gray-100 text-center">Register Players</h2>

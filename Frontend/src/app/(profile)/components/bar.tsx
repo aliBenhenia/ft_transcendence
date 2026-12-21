@@ -80,7 +80,7 @@ const Nav = () => {
         trigger={null}
         collapsible
         collapsed={collapsed}
-        className={`h-full bg-[#120e24] text-white transition-all duration-500 ease-in-out ${collapsed ? 'w-16' : 'w-64'} `}
+        className={`h-full bg-brand-bg text-white transition-all duration-500 ease-in-out ${collapsed ? 'w-16' : 'w-64'} `}
         style={{
           position: isMobile ? "absolute" : "relative",
           zIndex: 100,

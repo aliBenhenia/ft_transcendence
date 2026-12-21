@@ -7,7 +7,7 @@ interface RegisteredPlayersProps {
 }
 
 const RegisteredPlayers: React.FC<RegisteredPlayersProps> = ({ players }) => (
-  <div className="max-w-4xl mx-auto p-6 bg-[#221a3f] rounded-lg shadow-2xl mb-6">
+  <div className="max-w-4xl mx-auto p-6 bg-brand-surface rounded-lg shadow-2xl mb-6">
     <h2 className="text-2xl text-gray-100 font-extrabold text-center mb-6">
       Registered Players
     </h2>

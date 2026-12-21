@@ -230,7 +230,7 @@ const Ai = () => {
           <div className="flex justify-between items-center w-full max-w-4xl mt-4">
             <div className="text-left">
               <h1 className="text-lg md:text-xl font-bold text-blue-400">
-                Use: <span className="text-[#FA7ECC]">Arrow Up/Down</span>
+                Use: <span className="text-brand-pink">Arrow Up/Down</span>
               </h1>
             </div>
 

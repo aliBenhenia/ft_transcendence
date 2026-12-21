@@ -87,7 +87,7 @@ const ProfileCard = () => {
   }, []);
 
   return (
-    <div className="bg-[#1a1530cc] mt-5 rounded-2xl shadow-2xl w-full p-6 sm:p-8">
+    <div className="bg-brand-panel mt-5 rounded-2xl shadow-2xl w-full p-6 sm:p-8">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between">
         <motion.div
           whileHover={{ scale: 1.1 }}
@@ -107,7 +107,7 @@ const ProfileCard = () => {
         </div>
         <div className="w-full mt-6 sm:mt-0 sm:max-w-xs">
           <h3 className="text-white text-sm font-semibold text-center sm:text-left">Level Progress</h3>
-          <div className="relative bg-[#0d0e0f] rounded-full h-6 w-full overflow-hidden mt-2">
+          <div className="relative bg-brand-track rounded-full h-6 w-full overflow-hidden mt-2">
             <motion.div
               className="h-full bg-gradient-to-r from-blue-400 via-blue-500 to-blue-600 rounded-full shadow-md"
               style={{ width: `${progressPercentage}%` }}
@@ -141,21 +141,21 @@ const ProfileCard = () => {
         <motion.button
           whileHover={{ scale: 1.1 }}
           onClick={() => router.push('/chat')}
-          className="bg-[#2d2350] text-white font-semibold py-2 px-6 rounded-2xl shadow hover:bg-[#0d0e0f] transition ease-in-out duration-300"
+          className="bg-brand-raised text-white font-semibold py-2 px-6 rounded-2xl shadow hover:bg-brand-track transition ease-in-out duration-300"
         >
           Chat now
         </motion.button>
         <motion.button
           whileHover={{ scale: 1.1 }}
           onClick={() => router.push('/setting')}
-          className="bg-[#2d2350] text-white font-semibold py-2 px-6 rounded-2xl shadow hover:bg-[#0d0e0f] transition ease-in-out duration-300"
+          className="bg-brand-raised text-white font-semibold py-2 px-6 rounded-2xl shadow hover:bg-brand-track transition ease-in-out duration-300"
         >
           Settings
         </motion.button>
         <motion.button
           whileHover={{ scale: 1.1 }}
           onClick={toggleTwoFactor}
-          className="bg-[#2d2350] text-white font-semibold py-2 px-6 rounded-2xl shadow hover:bg-[#0d0e0f] transition ease-in-out duration-300"
+          className="bg-brand-raised text-white font-semibold py-2 px-6 rounded-2xl shadow hover:bg-brand-track transition ease-in-out duration-300"
         >
           {loading ? 'Loading...' : twoFactorEnabled === null ? 'Loading...' : twoFactorEnabled ? 'Deactivate 2FA' : 'Activate 2FA'}
         </motion.button>

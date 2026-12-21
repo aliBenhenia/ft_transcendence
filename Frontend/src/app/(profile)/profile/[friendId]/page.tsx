@@ -272,7 +272,7 @@ const ProfilePage = () => {
     <div className="min-h-full">
       <div className="py-6 px-3 md:py-12 md:px-6 w-full flex">
         <div className="w-full">
-          <motion.div className="relative mx-auto bg-[#1a1530cc] rounded-2xl shadow-lg overflow-hidden">
+          <motion.div className="relative mx-auto bg-brand-panel rounded-2xl shadow-lg overflow-hidden">
             <PinContainer className="w-full object-cover" title={profileData.username} href={profileData.username}>
               <div className="w-full h-56 bg-gradient-to-r from-cyan-600 via-blue-700 to-purple-700" />
             </PinContainer>
@@ -291,7 +291,7 @@ const ProfilePage = () => {
               <div className="mt-6">
                 <header className="mt-6">
                   <h3 className="text-white text-sm font-semibold text-center sm:text-left">Level Progress</h3>
-                  <div className="relative bg-[#0d0e0f] rounded-full h-6 w-full overflow-hidden mt-2">
+                  <div className="relative bg-brand-track rounded-full h-6 w-full overflow-hidden mt-2">
                     <motion.div
                       className="h-full bg-gradient-to-r from-blue-400 via-blue-500 to-blue-600 rounded-full shadow-md"
                       style={{ width: `${profileData?.level_percentage}%` }}

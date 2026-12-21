@@ -14,8 +14,18 @@ const config: Config = {
         "gradient-conic":
           "conic-gradient(from 180deg at 50% 50%, var(--tw-gradient-stops))",
       },
+      // PongPlay colour system: use these names, not raw hex values.
       colors: {
-        'custom-bg': '#1C252E',
+        brand: {
+          bg: '#120e24',       // page and sidebar background
+          panel: '#1a1530cc',  // translucent panels
+          surface: '#221a3f',  // cards
+          raised: '#2d2350',   // buttons and raised cards
+          accent: '#8b5cf6',   // violet: primary actions
+          cyan: '#06b6d4',     // secondary accent, gradients
+          pink: '#FA7ECC',     // key hints in games
+          track: '#0d0e0f',    // progress-bar track
+        },
       },
       keyframes: {
         'gradient-rotate': {

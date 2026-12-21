@@ -67,7 +67,7 @@ const FriendSearch = () => {
                 <motion.input
                     type="text"
                     placeholder="Search"
-                    className="w-full sm:w-full md:w-full lg:w-full pl-10 pr-4 bg-[#221a3f] py-2 rounded-2xl focus:outline-none shadow-lg border border-transparent focus:border-violet-500 transition-all duration-300 ease-in-out"
+                    className="w-full sm:w-full md:w-full lg:w-full pl-10 pr-4 bg-brand-surface py-2 rounded-2xl focus:outline-none shadow-lg border border-transparent focus:border-violet-500 transition-all duration-300 ease-in-out"
                     value={username}
                     onChange={handleSearch}
                     initial={{ scale: 0.95 }}
@@ -77,7 +77,7 @@ const FriendSearch = () => {
                 />
             </div>
             {results.length > 0 && (
-                <div className="absolute left-0 right-0 z-[199] mt-10 bg-[#221a3f] rounded-2xl shadow-2xl">
+                <div className="absolute left-0 right-0 z-[199] mt-10 bg-brand-surface rounded-2xl shadow-2xl">
                     {results.map((user: any) => (
                         <div
                             key={user.username}

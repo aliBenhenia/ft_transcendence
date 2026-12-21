@@ -14,7 +14,7 @@ const ProfileCard: React.FC<ProfileCardProps> = ({ avatar, first_name, last_name
 
   return (
     <motion.div
-      className="relative mx-auto bg-[#1a1530cc] rounded-2xl shadow-lg overflow-hidden"
+      className="relative mx-auto bg-brand-panel rounded-2xl shadow-lg overflow-hidden"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
       whileHover={{boxShadow: '0px 10px 20px rgba(0, 0, 0, 0.1)' }}
@@ -40,7 +40,7 @@ const ProfileCard: React.FC<ProfileCardProps> = ({ avatar, first_name, last_name
         
         <div className="w-full mt-6 sm:mt-0 text-center">
           <h3 className="text-white text-sm font-semibold  ">Level Progress</h3>
-          <div className="relative bg-[#0d0e0f] rounded-full h-6 w-full overflow-hidden mt-2">
+          <div className="relative bg-brand-track rounded-full h-6 w-full overflow-hidden mt-2">
             <motion.div
               className="h-full bg-gradient-to-r from-blue-400 via-blue-500 to-blue-600 rounded-full shadow-md"
               style={{ width: `${level}%` }}

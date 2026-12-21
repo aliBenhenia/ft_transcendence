@@ -24,7 +24,7 @@ const Achievements: React.FC = () => {
         width: "555px",
         height: "100vh",
       }}
-      className="inset-0 bg-[#1a1530cc] p-4 hidden xl:flex flex-col h-full w-1/4 rounded-2xl shadow-lg ml-5"
+      className="inset-0 bg-brand-panel p-4 hidden xl:flex flex-col h-full w-1/4 rounded-2xl shadow-lg ml-5"
     >
       {/* Achievements Header */}
       <h2 className="text-white text-lg font-semibold mb-4">Achievements</h2>
@@ -39,7 +39,7 @@ const Achievements: React.FC = () => {
         {achievements.map((achievement) => (
           <motion.div
             key={achievement.id}
-            className="flex items-center justify-center flex-col p-4 bg-[#2d2350] rounded-2xl shadow-lg blur transition-all duration-300 hover:shadow-2xl hover:blur-none"
+            className="flex items-center justify-center flex-col p-4 bg-brand-raised rounded-2xl shadow-lg blur transition-all duration-300 hover:shadow-2xl hover:blur-none"
           >
             <div className="flex items-center flex-col">
               {achievement.icon}

@@ -252,12 +252,12 @@ function OneVone() {
       <div className="flex justify-between items-center w-full max-w-4xl mt-4">
         <div className="text-left">
           <h1 className="text-lg md:text-xl font-bold text-blue-400">
-            Player 1: <span className="text-[#FA7ECC]">W/S</span>
+            Player 1: <span className="text-brand-pink">W/S</span>
           </h1>
         </div>
         <div className="text-right">
           <h1 className="text-lg md:text-xl font-bold text-orange-400">
-            Player 2: <span className="text-[#FA7ECC]">Up/Down</span>
+            Player 2: <span className="text-brand-pink">Up/Down</span>
           </h1>
         </div>
       </div>

@@ -275,7 +275,7 @@ const GameCanvas: React.FC = () => {
             )}
           </div>
           <p className="mt-3 text-blue-300 font-bold">
-            You play on the {me === 1 ? "left" : "right"}. <span className="text-[#FA7ECC]">Arrow Up/Down</span> to move, first to 5 wins.
+            You play on the {me === 1 ? "left" : "right"}. <span className="text-brand-pink">Arrow Up/Down</span> to move, first to 5 wins.
           </p>
           <TouchControls />
         </div>

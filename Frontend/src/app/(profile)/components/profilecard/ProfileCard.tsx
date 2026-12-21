@@ -18,7 +18,7 @@ const friendsList = Array.from({ length: 30 }, (_, index) => {
 });
 
 const ProfileCard = () => (
-  <div className="relative bg-[#1a1530cc]   rounded-lg shadow-lg overflow-hidden w-full mx-auto"
+  <div className="relative bg-brand-panel   rounded-lg shadow-lg overflow-hidden w-full mx-auto"
     style={{ height: '400px' }}
   >
     <div className="absolute inset-0 bg-gradient-to-r from-blue-800 to-blue-500 h-32"></div>
@@ -61,7 +61,7 @@ const ProfileCard = () => (
 
 
 const AchievementsCard = () => (
-  <div className=" bg-[#1a1530cc] p-6 rounded-lg shadow-lg overflow-hidden w-full mx-auto"
+  <div className=" bg-brand-panel p-6 rounded-lg shadow-lg overflow-hidden w-full mx-auto"
   style={{ height: '300px' }}
   >
     <h3 className="text-2xl font-bold mb-4 text-white">Achievements</h3>
@@ -80,7 +80,7 @@ const AchievementsCard = () => (
 );
 
 const FriendsListCard = () => (
-  <div className="bg-[#1a1530cc] p-6 rounded-lg shadow-lg overflow-hidden w-full mx-auto"
+  <div className="bg-brand-panel p-6 rounded-lg shadow-lg overflow-hidden w-full mx-auto"
     style={{ height: '300px' }}
   >
     <h3 className="text-2xl font-bold mb-4 text-white">Friends List</h3>

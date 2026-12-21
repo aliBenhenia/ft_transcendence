@@ -29,7 +29,7 @@ function FriendCard({ friend }: { friend: Friend }) {
   const router = useRouter();
   return (
     <div
-      className="mt-5 bg-[#2d2350] rounded-l-2xl rounded-r-md shadow-md hover:scale-105  transition-transform duration-300 cursor-pointer flex flex-col items-center rounded-br-2xl "    >
+      className="mt-5 bg-brand-raised rounded-l-2xl rounded-r-md shadow-md hover:scale-105  transition-transform duration-300 cursor-pointer flex flex-col items-center rounded-br-2xl "    >
       <div className="flex justify-center -mt-8">
         <Image
             src={friend.picture}
@@ -107,9 +107,9 @@ const GameStats = ({ level, loss, matches, win,isUser ,last_match="win"}:GameSta
 }, [notifications]); // Run effect when accessToken changes
 
   return (
-    <div className="bg-[#1a1530cc] rounded-2xl shadow-lg overflow-hidden mt-5 w-full h-[413px] overflow-y-scroll relative">
+    <div className="bg-brand-panel rounded-2xl shadow-lg overflow-hidden mt-5 w-full h-[413px] overflow-y-scroll relative">
     {/* Sticky Tab Navigation */}
-    <div className="sticky top-0 z-10 flex items-center justify-around w-full p-2 bg-[#1a1530cc] backdrop-blur-md left-0">
+    <div className="sticky top-0 z-10 flex items-center justify-around w-full p-2 bg-brand-panel backdrop-blur-md left-0">
       <button
         className={`flex flex-col items-center w-1/3 py-2 text-lg font-semibold rounded-2xl ${activeTab === 'stats' ? 'bg-violet-600 text-white shadow-lg' : 'bg-transparent text-gray-600  hover:text-blue-600'} transition-all duration-300 ease-in-out`}
         onClick={() => setActiveTab('stats')}
@@ -133,19 +133,19 @@ const GameStats = ({ level, loss, matches, win,isUser ,last_match="win"}:GameSta
         <div className="p-4 rounded-2xl shadow-md mt-5">
           <div className="rounded-2xl p-4 shadow-lg md:mt-5">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-center">
-              <div className="text-white bg-[#2d2350] rounded-2xl p-3 transition-all shadow-2xl">
+              <div className="text-white bg-brand-raised rounded-2xl p-3 transition-all shadow-2xl">
                 <p className="text-sm uppercase tracking-wide text-gray-400">Losses</p>
                 <p className="text-2xl font-bold text-red-500">{loss}</p>
               </div>
-              <div className="text-white bg-[#2d2350] rounded-2xl p-3 transition-all shadow-2xl">
+              <div className="text-white bg-brand-raised rounded-2xl p-3 transition-all shadow-2xl">
                 <p className="text-sm uppercase tracking-wide text-gray-400">Matches</p>
                 <p className="text-2xl font-bold text-yellow-500">{matches}</p>
               </div>
-              <div className="text-white bg-[#2d2350] rounded-2xl p-3 transition-all shadow-2xl">
+              <div className="text-white bg-brand-raised rounded-2xl p-3 transition-all shadow-2xl">
                 <p className="text-sm uppercase tracking-wide text-gray-400">Wins</p>
                 <p className="text-2xl font-bold text-green-500">{win}</p>
               </div>
-              <div className="text-white bg-[#2d2350] rounded-2xl p-3 transition-all shadow-2xl">
+              <div className="text-white bg-brand-raised rounded-2xl p-3 transition-all shadow-2xl">
                 <p className="text-sm uppercase tracking-wide text-gray-400">Last Match</p>
                 <p className={`text-2xl font-bold ${last_match === "win" ? 'text-green-500' : 'text-red-500'}`}>
                   {last_match}
