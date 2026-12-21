@@ -10,7 +10,7 @@ import GameStats from "../profile/GameStates";
 import LastMatchesCard from "../profile/LastMatchesCard";
 import Achievements from "../components/ach";
 
-const Dashboard = (): JSX.Element => {
+const Dashboard = (): React.JSX.Element => {
   const profileState = useSelector((state: RootState) => state.profile);
   const dispatch = useDispatch();
 
@@ -41,7 +41,7 @@ const Dashboard = (): JSX.Element => {
 
   if (!profileState) {
     return (
-      <div className="w-full h-screen flex items-center justify-center">
+      <div className="w-full min-h-full flex items-center justify-center">
         <p>Loading profile data...</p>
       </div>
     );
@@ -49,7 +49,7 @@ const Dashboard = (): JSX.Element => {
 
   return (
     <div
-      className="text-white text-4lg flex w-full h-screen"
+      className="text-white flex w-full"
       style={{
         padding: "10px",
         borderRadius: "10px",

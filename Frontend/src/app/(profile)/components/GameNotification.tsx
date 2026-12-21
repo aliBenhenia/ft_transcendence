@@ -1,6 +1,6 @@
 
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Button, notification } from 'antd';
 import { useSelector } from 'react-redux';
 // import acceptGameInvite from '@/services/accept_game_invite';
@@ -13,6 +13,7 @@ import axios from 'axios';
 const GameNotification = () => {
   const notifications = useSelector((state: RootState) => state.notifications.notifications);
   const router = useRouter();
+  const shown = useRef('');
   const AcceptGameInvite = async(roomName:any)=> {
    
     const token = localStorage.getItem('accessToken'); 
@@ -21,7 +22,7 @@ const GameNotification = () => {
     }
    
     try {
-        const response = await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/chat/accept_game_invite/`, 
+        const response = await axios.post(`/api/chat/accept_game_invite/`, 
             { room_name: roomName },
             {
                 headers: {
@@ -37,7 +38,7 @@ const GameNotification = () => {
     } catch (error:any) {
         if (error.response) {
             if (error.response.status === 400) {
-                message.error(error?.response?.error || "invalid game invite");
+                message.error(error?.response?.data?.error || "This invitation is no longer valid.");
             }
         } 
     }
@@ -46,22 +47,21 @@ const GameNotification = () => {
   useEffect(() => {
     const latestNotification:any = notifications[notifications.length - 1];
 
-    if (latestNotification && latestNotification.subject === 'GAME_INVITE') {
-      let isInteracted = false;
-
+    if (latestNotification && latestNotification.subject === 'GAME_INVITE' && shown.current !== latestNotification.room_name) {
+      shown.current = latestNotification.room_name;
       notification.open({
-        message: `GAME INVITE from ${latestNotification.sender}`,
-        placement: 'bottomLeft',
-        description: 'This is the content of the notification.',
-        duration: 15,
+        key: latestNotification.room_name,
+        message: `Game invite from ${latestNotification.sender}`,
+        placement: 'topRight',
+        description: `${latestNotification['full-name']} wants to play Pong with you now.`,
+        duration: 25,
         btn: (
           <div>
             <Button
               type="primary"
               onClick={() => {
-                isInteracted = true;
                 AcceptGameInvite(latestNotification.room_name);
-                notification.destroy();
+                notification.destroy(latestNotification.room_name);
               }}
             >
               Accept
@@ -70,19 +70,14 @@ const GameNotification = () => {
             <Button
               type="default"
               onClick={() => {
-                isInteracted = true;
                 rejectGameInvite(latestNotification.room_name);
-                notification.destroy();
+                notification.destroy(latestNotification.room_name);
               }}
             >
               Refuse
             </Button>
           </div>
         ),
-        onClick: () => {
-        
-        },
-       
       });
     }
   }, [notifications]);

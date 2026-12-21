@@ -1,7 +1,7 @@
 'use client';
 
 import { Suspense, useEffect, useRef, useState } from 'react';
-import Scoreboard from './Scoreboard';
+import TouchControls from './TouchControls';
 import { Ball, Paddle, checkCollisions } from '@/utils/bot';
 import { useRouter } from 'next/navigation';
 import { useSearchParams } from 'next/navigation';
@@ -47,7 +47,6 @@ const Ai = () => {
   const level = cleanedBotLevel === "easy" ? "easy" :
     cleanedBotLevel === "medium" ? "medium" :
       cleanedBotLevel === "hard" ? "hard" : "hard";
-  console.log(level);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [player1Score, setPlayer1Score] = useState(0);
@@ -69,8 +68,8 @@ const Ai = () => {
     const ctx = canvas.getContext('2d')!;
 
     const setCanvasDimensions = () => {
-      canvas.width = Math.min(window.innerWidth * 0.8, 800);
-      canvas.height = Math.min(window.innerHeight * 0.5, 450);
+      canvas.width = 800; // the page scales the drawing, so the game is the same on every screen
+      canvas.height = 400;
     };
 
     setCanvasDimensions();
@@ -90,24 +89,30 @@ const Ai = () => {
         if (countdown !== null || winner) return; // Don't allow pausing during countdown or after game over
         setPaused((prev) => !prev);
       }
-      keysPressed[e.key] = true;
+      if (e.key.startsWith('Arrow')) e.preventDefault();
+      const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      keysPressed[key] = true;
     };
 
-    const handleKeyUp = (e: KeyboardEvent) => (keysPressed[e.key] = false);
-
-    const handleResize = () => {
-      setCanvasDimensions();
-      player1.height = canvas.height * 0.2;
-      player2.height = canvas.height * 0.2;
-      ball.respawn(canvas.width, canvas.height, 'left');
+    const handleKeyUp = (e: KeyboardEvent) => {
+      const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      keysPressed[key] = false;
     };
+
 
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('keyup', handleKeyUp);
-    window.addEventListener('resize', handleResize);
 
     const startGame = () => {
-      const gameLoop = () => {
+      let lastStep = 0;
+      const gameLoop = (now: number) => {
+        // 60 steps per second, also on faster screens
+        if (now - lastStep < 15) {
+          animationFrameId.current = requestAnimationFrame(gameLoop);
+          return;
+        }
+        lastStep = now;
+
         if (winner) return;
 
         if (!paused) {
@@ -157,7 +162,6 @@ const Ai = () => {
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
-      window.removeEventListener('resize', handleResize);
       if (animationFrameId.current) cancelAnimationFrame(animationFrameId.current);
     };
   }, [countdown, player1Score, player2Score, winner, paused, scoreToWin]);
@@ -176,8 +180,8 @@ const Ai = () => {
   };
 
   return (
-    <div className='flex flex-col items-center justify-center'>
-      <div className="relative">
+    <div className='flex flex-col items-center justify-center w-full max-w-[800px] p-3'>
+      <div className="relative w-full">
         {countdown !== null && (
           <div className="absolute inset-0 bg-black bg-opacity-75 flex items-center justify-center text-white text-4xl md:text-6xl font-bold">
             {countdown === 0 ? 'Go!' : countdown}
@@ -202,19 +206,19 @@ const Ai = () => {
         <Scoreboards
           player1={{
             alias: profileState.username || "Player 1",
-            avatar: profileState.picture || "/board1.jpeg",
+            avatar: profileState.picture || "/board 1.jpeg",
           }}
           player2={{
             alias: user2.username || "AI-Bot",
-            avatar: user2.avatar || "/board1.jpeg",
+            avatar: user2.avatar || "/board 1.jpeg",
           }}
           player1Score={player1Score || 0}
           player2Score={player2Score || 0}
         />
-        <div className="w-full sm:max-w-2xl md:max-w-3xl lg:max-w-5xl aspect-w-16 aspect-h-9">
+        <div className="w-full aspect-w-16 aspect-h-9">
           <canvas
             ref={canvasRef}
-            className="w-full bg-cover bg-center border-2 border-white rounded-lg"
+            className="w-full h-auto bg-cover bg-center border-2 border-white rounded-lg"
             style={{
               backgroundImage: `url('${backgroundImage}')`,
               backgroundColor: '#07325F',
@@ -233,7 +237,8 @@ const Ai = () => {
           </div>
         </>
       </div>
-      <div className='absolute bottom-8 right-4'>
+      <TouchControls />
+      <div className='my-6'>
         <button
           onClick={leaveButton}
           className="px-4 py-2 bg-red-500 text-white font-bold rounded-lg hover:bg-red-700"

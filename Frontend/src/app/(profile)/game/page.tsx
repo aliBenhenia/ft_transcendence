@@ -55,13 +55,13 @@ function PingPongGame() {
 
   return (
     <div className="flex flex-col gap-4 p-4 h-full">
-      <div className="flex gap-4 w-full flex-cols">
+      <div className="flex flex-col md:flex-row gap-4 w-full">
         {/* Settings Column (left side) */}
-        <div className="flex flex-col bg-blue-50 rounded w-1/2">
+        <div className="flex flex-col bg-blue-50 rounded w-full md:w-1/2">
           <header className="bg-blue-400">
             <h1 className="text-xl text-center text-[#041b34] font-bold">Game Settings</h1>
           </header>
-          <div className="my-40">
+          <div className="my-6 md:my-24">
             <div>
               <h2 className="text-xl text-center py-3 text-[#083b71] font-semibold">Custom Settings</h2>
               <div className="flex justify-center space-x-4">
@@ -111,13 +111,13 @@ function PingPongGame() {
         </div>
 
         {/* Maps Column (right side) */}
-        <div className="flex flex-col bg-blue-50 rounded w-1/2">
+        <div className="flex flex-col bg-blue-50 rounded w-full md:w-1/2">
           <header className="bg-blue-300">
             <h1 className="text-xl text-center text-[#041b34] font-bold">Maps</h1>
           </header>
           <div>
             <h2 className="text-center text-xl mb-4 font-semibold text-[#083b71] mt-3">Choose your favorite Map</h2>
-            <div className={`grid grid-cols-1 gap-4 m-9 md:grid-cols-2 lg:grid-cols-3 ${customSettingsEnabled ? "" : "pointer-events-none opacity-50"}`}>
+            <div className={`grid grid-cols-3 gap-3 m-4 md:m-9 md:grid-cols-2 lg:grid-cols-3 ${customSettingsEnabled ? "" : "pointer-events-none opacity-50"}`}>
               {[
                 { name: "Board 1", url: "/board 1.jpeg" },
                 { name: "Board 2", url: "/board 2.jpeg" },
@@ -125,7 +125,7 @@ function PingPongGame() {
               ].map((map) => (
                 <div
                   key={map.name}
-                  className={`w-full h-48 rounded bg-cover bg-center relative cursor-pointer ${selectedMap === map.name ? "ring-4 ring-blue-400" : ""}`}
+                  className={`w-full h-28 md:h-48 rounded bg-cover bg-center relative cursor-pointer ${selectedMap === map.name ? "ring-4 ring-blue-400" : ""}`}
                   style={{ backgroundImage: `url('${map.url}')` }}
                   onClick={() => customSettingsEnabled && setSelectedMap(map.name)}
                 >
@@ -140,7 +140,7 @@ function PingPongGame() {
       </div>
 
       {/* Buttons Section at the Bottom */}
-      <div className="w-full flex flex-col items-center gap-4 lg:w-full mt-4">
+      <div className="w-full flex flex-wrap justify-center items-center gap-4 mt-4 pb-6">
         <div>
           {/* Start Game Button */}
           <button

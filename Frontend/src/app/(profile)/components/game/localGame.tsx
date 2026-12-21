@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "next/navigation";
-import Scoreboard from "./Scoreboard";
+import TouchControls from "./TouchControls";
 import { Ball, Paddle, checkCollisions } from "@/utils/1v1";
 import Scoreboards from "../tournaments/Scoreboard";
 import { useSelector, useDispatch } from 'react-redux';
@@ -71,8 +71,8 @@ function OneVone() {
 
     // Function to set canvas dimensions responsively
     const setCanvasDimensions = () => {
-      canvas.width = Math.min(window.innerWidth * 0.8, 800); // Max width is 800px
-      canvas.height = Math.min(window.innerHeight * 0.5, 450); // Max height is 450px
+      canvas.width = 800; // the page scales the drawing, so the game is the same on every screen
+      canvas.height = 400;
     };
 
     // Initialize dimensions
@@ -94,25 +94,30 @@ function OneVone() {
         if (winner) return; // Don't allow pausing after game over
         setPaused((prev) => !prev); // Toggle pause
       }
-      keysPressed[e.key] = true;
+      if (e.key.startsWith('Arrow')) e.preventDefault();
+      const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      keysPressed[key] = true;
     };
 
-    const handleKeyUp = (e: KeyboardEvent) => (keysPressed[e.key] = false);
-
-    // Responsive window resize event
-    const handleResize = () => {
-      setCanvasDimensions();
-      player1.height = canvas.height * 0.2; // Update paddle height
-      player2.height = canvas.height * 0.2;
-      ball.respawn(canvas.width, canvas.height, 'left'); // Recenter the ball
+    const handleKeyUp = (e: KeyboardEvent) => {
+      const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      keysPressed[key] = false;
     };
+
 
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('keyup', handleKeyUp);
-    window.addEventListener('resize', handleResize); // Add resize listener
 
     const startGame = () => {
-      const gameLoop = () => {
+      let lastStep = 0;
+      const gameLoop = (now: number) => {
+        // 60 steps per second, also on faster screens
+        if (now - lastStep < 15) {
+          animationFrameId.current = requestAnimationFrame(gameLoop);
+          return;
+        }
+        lastStep = now;
+
         if (winner) return;
 
         if (!paused) {
@@ -168,7 +173,6 @@ function OneVone() {
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
-      window.removeEventListener('resize', handleResize); // Cleanup resize listener
       if (animationFrameId.current) cancelAnimationFrame(animationFrameId.current);
     };
   }, [countdown, player1Score, player2Score, winner, paused, scoreToWin]);
@@ -190,7 +194,7 @@ function OneVone() {
   }
 
   return (
-    <div className='flex flex-col items-center justify-center'>
+    <div className='flex flex-col items-center justify-center w-full max-w-[800px] p-3'>
       <div
         className="relative w-full max-w-4xl mt-4"
       >
@@ -220,22 +224,22 @@ function OneVone() {
         )}
         <Scoreboards
           player1={{
-            alias: profileState.username || "Playerrr 1",
-            avatar: profileState.picture || "/board1.jpeg",
+            alias: profileState.username || "Player 1",
+            avatar: profileState.picture || "/board 1.jpeg",
           }}
           player2={{
             alias: user2.username || "Player 2",
-            avatar: user2.avatar || "/board1.jpeg",
+            avatar: user2.avatar || "/board 1.jpeg",
           }}
           player1Score={player1Score || 0}
           player2Score={player2Score || 0}
         />
 
         {/* Canvas */}
-        <div className="w-full sm:max-w-2xl md:max-w-3xl lg:max-w-5xl aspect-w-16 aspect-h-9">
+        <div className="w-full aspect-w-16 aspect-h-9">
           <canvas
             ref={canvasRef}
-            className="w-full bg-cover bg-center border-2 border-white rounded-lg"
+            className="w-full h-auto bg-cover bg-center border-2 border-white rounded-lg"
             style={{
               backgroundImage: `url('${backgroundImage}')`,
               backgroundColor: '#07325F',
@@ -257,12 +261,13 @@ function OneVone() {
           </h1>
         </div>
       </div>
-      <div className='absolute bottom-8 right-4'>
+      <TouchControls twoPlayers />
+      <div className='my-6'>
         <button
           onClick={leaveButton}
           className="  px-4 py-2 bg-red-500 text-white font-bold rounded-lg hover:bg-red-700"
         >
-          leave
+          Leave
         </button>
       </div>
     </div>

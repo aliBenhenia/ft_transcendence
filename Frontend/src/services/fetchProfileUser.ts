@@ -6,7 +6,7 @@ const FetchProfileUser = async (token:any, username:any) => {
 
 
     // const router = useRouter();
-    const url = `${process.env.NEXT_PUBLIC_API_URL}/account/search/?username=${username}`;
+    const url = `/api/account/search/?username=${username}`;
     
     const headers = {
         'Authorization': `Bearer ${token}`

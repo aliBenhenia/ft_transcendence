@@ -15,7 +15,8 @@ customAxios.interceptors.response.use(
 
       switch (status) {
         case 401:
-            window.location.href = '/';  
+            localStorage.removeItem('accessToken');
+            window.location.href = '/signin';
           break;
         case 400:
           // $1.log('Bad request:', error.response.data);

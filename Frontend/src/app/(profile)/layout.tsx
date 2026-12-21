@@ -1,12 +1,9 @@
 "use client";
 
-import React, { useEffect, ReactNode } from 'react';
-import {useDispatch } from 'react-redux';
+import React, { ReactNode } from 'react';
 import Nav from './components/bar';
 import FriendSearch from './components/FriendSearch';
 import Notification from './components/notif';
-import { updateProfile } from "@/store/slices/profileSlice";
-import FetchProfile from '@/services/FetchProfile';
 import useWebSocket from '@/services/useWebSocket';
 import styles from './layout.module.css';
 import DropdownMenu from './components/DropdownMenu';
@@ -18,17 +15,15 @@ interface LayoutProps {
   children: ReactNode;
 }
 const Layout: React.FC<LayoutProps> = ({ children }) => {
-  const dispatch = useDispatch();
-  const urlSocket = process.env.NEXT_PUBLIC_WS_URL || "wss://localhost:8443/ws";
-  useWebSocket(`${urlSocket}/connection/?token=`);
+  useWebSocket();
   return (
-    <div className="flex h-screen overflow-hidden bg-[#001529]">
+    <div className="flex h-[100dvh] overflow-hidden bg-[#001529]">
         <ProtectedRoute>
         <GameNotification />
         <Nav />
-        <div className="flex-1 flex flex-col">
+        <div className="flex-1 min-w-0 flex flex-col">
           <header className="flex items-center justify-between bg-[#001529] shadow-lg text-white p-4 border-gray-200">
-            <div className="relative w-[250px] mx-auto">
+            <div className="relative w-[210px] sm:w-[250px] mx-auto">
               <FriendSearch />
             </div>
             <div className="flex items-center space-x-4">
@@ -36,7 +31,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
               <DropdownMenu />
             </div>
           </header>
-          <main className="flex-1 " style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
+          <main className="flex-1 min-h-0" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
             <div className={styles.home} style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
               {children}
             </div>

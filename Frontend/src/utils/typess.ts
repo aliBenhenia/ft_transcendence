@@ -3,6 +3,8 @@ export interface GameState {
     player2Y: number;
     ballX: number;
     ballY: number;
+    ballSpeedX?: number;
+    ballSpeedY?: number;
     score: [number, number];
   }
   

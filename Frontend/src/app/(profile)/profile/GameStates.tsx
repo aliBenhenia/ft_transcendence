@@ -73,12 +73,12 @@ const GameStats = ({ level, loss, matches, win,isUser ,last_match="win"}:GameSta
       if (isUser)
       {
         const list = await getFriendListUser(accessToken,isUser);
-        setFriends(list);
+        setFriends(list || []);
         return ;
       }
            
         try {
-            const response = await axios.get(`${process.env.NEXT_PUBLIC_API_URL}/friends/list/`, {
+            const response = await axios.get(`/api/friends/list/`, {
                 headers: {
                     'Authorization': `Bearer ${accessToken}`,
                     'Content-Type': 'application/json',
@@ -97,7 +97,7 @@ const GameStats = ({ level, loss, matches, win,isUser ,last_match="win"}:GameSta
         } catch (err:any) {
           // $1.log(err.message)
             setError(err.message); // Capture any error
-            if (err.response.status === 401) {
+            if (err.response?.status === 401) {
                 window.location.href = "/"; 
             }
         }

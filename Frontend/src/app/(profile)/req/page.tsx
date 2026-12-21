@@ -99,10 +99,10 @@ export default function NotificationsPage() {
 
       try {
         const [invitationsRes, friendsRes] = await Promise.all([
-          customAxios.get(`${process.env.NEXT_PUBLIC_API_URL}/friends/invitations/`, {
+          customAxios.get(`/api/friends/invitations/`, {
             headers: { Authorization: `Bearer ${accessToken}` },
           }),
-          customAxios.get(`${process.env.NEXT_PUBLIC_API_URL}/friends/list/`, {
+          customAxios.get(`/api/friends/list/`, {
             headers: { Authorization: `Bearer ${accessToken}` },
           }),
         ])
@@ -139,7 +139,7 @@ export default function NotificationsPage() {
     }
 
     try {
-      const response = await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/friends/block/`, {
+      const response = await axios.post(`/api/friends/block/`, {
         username: username,
       }, {
         headers: { 'Authorization': `Bearer ${token}` },
@@ -161,15 +161,15 @@ export default function NotificationsPage() {
 
     const actions = {
       accept: {
-        url: `${process.env.NEXT_PUBLIC_API_URL}/friends/accept/`,
+        url: `/api/friends/accept/`,
         successMessage: 'Invitation accepted! You are now friends.',
       },
       decline: {
-        url: `${process.env.NEXT_PUBLIC_API_URL}/friends/decline/`,
+        url: `/api/friends/decline/`,
         successMessage: 'Invitation declined successfully.',
       },
       unblock: {
-        url: `${process.env.NEXT_PUBLIC_API_URL}/friends/unblock/`,
+        url: `/api/friends/unblock/`,
         successMessage: 'User has been unblocked successfully!',
       },
     }
@@ -215,7 +215,7 @@ export default function NotificationsPage() {
                       />
                     </div>
                     <div>
-                      <h4 className="text-lg font-semibold">{invitation.full_name}</h4>
+                      <h4 className="text-lg text-white font-semibold">{invitation.full_name}</h4>
                       <p className="text-sm text-gray-300">@{invitation.username}</p>
                     </div>
                   </motion.div>
@@ -280,7 +280,7 @@ export default function NotificationsPage() {
                       )}
                     </div>
                     <div>
-                      <h4 className="text-lg font-semibold flex items-center gap-2">
+                      <h4 className="text-lg text-white font-semibold flex items-center gap-2">
                         {friend.full_name}
                         
                       </h4>
@@ -332,7 +332,7 @@ export default function NotificationsPage() {
                       />
                     </div>
                     <div>
-                      <h4 className="text-lg font-semibold">{user.full_name}</h4>
+                      <h4 className="text-lg text-white font-semibold">{user.full_name}</h4>
                       <p className="text-sm text-gray-300">@{user.username}</p>
                     </div>
                   </motion.div>

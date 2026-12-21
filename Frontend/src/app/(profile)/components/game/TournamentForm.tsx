@@ -94,6 +94,8 @@ const RegistrationForm: React.FC = () => {
     setMatches(null);
     localStorage.removeItem('registeredPlayers');
     localStorage.removeItem('matches');
+    localStorage.removeItem('matchWins');
+    localStorage.removeItem('matchResults');
   };
   // function to start the tournament
   const handleStartTournament = () => {

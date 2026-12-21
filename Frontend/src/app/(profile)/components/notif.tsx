@@ -41,7 +41,7 @@ const Notification: React.FC = () => {
 
     const markAllAsRead = async () => {
         try {
-            const response = await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/notification/api/mark/`, {}, {
+            const response = await axios.post(`/api/notification/api/mark/`, {}, {
                 headers: {
                     Authorization: `Bearer ${accessToken}`,
                 },
@@ -61,7 +61,7 @@ const Notification: React.FC = () => {
 
     const deleteAllNotifications = async () => {
         try {
-            const response = await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/notification/api/delete/`, {}, {
+            const response = await axios.post(`/api/notification/api/delete/`, {}, {
                 headers: {
                     Authorization: `Bearer ${accessToken || ''}`,
                 },
@@ -90,7 +90,7 @@ const Notification: React.FC = () => {
             </button>
 
             {dropdownOpen && (
-                <div className="absolute right-0 w-64 bg-[#001529] shadow-lg rounded-md overflow-hidden z-[90]">
+                <div className="absolute right-0 w-64 bg-[#001529] shadow-lg rounded-md overflow-hidden z-[200]">
                     <div className="p-2 border-b">
                         <h4 className="font-bold">Notifications</h4>
                         <button onClick={markAllAsRead} className="text-xs text-blue-400 hover:underline">
@@ -109,7 +109,7 @@ const Notification: React.FC = () => {
                                         className="w-10 h-10 rounded-full"
                                     />
                                     <div>
-                                        <h4 className="font-semibold">{notification.subject}</h4>
+                                        <h4 className="font-semibold">{notification.subject === "INVITATION" ? "Friend request" : notification.subject === "ACCEPT" ? "Accepted your request" : notification.subject}</h4>
                                         <p className="text-sm text-gray-500">{notification["full-name"]}</p>
                                         <p className="text-xs text-gray-400">{new Date(notification.time).toLocaleString()}</p>
                                         {notification.subject == "INVITATION" && (
@@ -117,7 +117,7 @@ const Notification: React.FC = () => {
                                                 <button
                                                     onClick={() => router.push("/req")}
                                                     className="text-xs text-white bg-gray-500 px-2 py-1 rounded-md">
-                                                    see invitations list
+                                                    See invitations
                                                 </button>
                                             </div>
                                         )}

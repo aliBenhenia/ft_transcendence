@@ -7,7 +7,7 @@ import { RootState } from '@/store/store';
 interface MenuItem {
   key: string;
   label: string;
-  icon: JSX.Element;
+  icon: React.JSX.Element;
   route: string | (() => void);
 }
 
@@ -21,7 +21,7 @@ const DropdownMenu: React.FC = () => {
   // Logout function
   const handleLogout = () => {
     localStorage.removeItem('accessToken');
-    router.push('/');
+    window.location.href = '/';
   };
 
   const navigate = (route: any) => {
