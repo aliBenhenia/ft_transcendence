@@ -1,18 +1,19 @@
+// When the site runs on its own (not behind nginx or the hosting), it passes API
+// and picture requests on to the backend itself.
+const backend = process.env.BACKEND_URL;
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-    images: {
-        remotePatterns: [
-            {
-                protocol: 'http',
-                hostname: '127.0.0.1',
-                port: '9000',
-                pathname: '/users/media/avatars/**',
-            },
-        ],
-        unoptimized: true,
-        
-    },
+    images: { unoptimized: true },
     reactStrictMode: false,
+    skipTrailingSlashRedirect: true,
+    async rewrites() {
+        if (!backend) return [];
+        return [
+            { source: '/api/:path*/', destination: `${backend}/api/:path*/` },
+            { source: '/media/:path*', destination: `${backend}/media/:path*` },
+        ];
+    },
 };
 
 export default nextConfig;

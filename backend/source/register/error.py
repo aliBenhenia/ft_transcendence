@@ -18,7 +18,7 @@ ERRORS = {
     # USERNAME CASES
 
     "10" : 'Username is required',
-    "11" : 'Username must be between 3 and 30 characters long.',
+    "11" : 'Username must be between 3 and 15 characters long.',
     "12" : 'Username can only contain lowercase letters, numbers, underscores, and hyphens.',
     "13" : 'The username is already taken.',
 

@@ -20,7 +20,9 @@ const LastMatchesCard = ({ userId }:LastMatchesCardProps) => {
       }
 
       try {
-        const response = await axios.get(`${process.env.NEXT_PUBLIC_API_URL}/pingpong/match_history/?user_id=${userId}`);
+        const response = await axios.get(`/api/pingpong/match_history/?user_id=${userId}`, {
+          headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}` },
+        });
         // let date = new Date()
         if (response.status !== 200) {
             return;
@@ -104,7 +106,7 @@ const LastMatchesCard = ({ userId }:LastMatchesCardProps) => {
           {matches.map((match:any, index) => (
             <motion.div
               key={index}
-              className={`p-4 rounded-2xl shadow-md flex flex-col md:flex-row items-center justify-between space-y-4 md:space-y-0 md:space-x-4 transition-all duration-300 ease-in-out transform hover:bg-opacity-90 ${
+              className={`relative p-4 pt-6 rounded-2xl shadow-md flex flex-col md:flex-row items-center justify-between space-y-4 md:space-y-0 md:space-x-4 transition-all duration-300 ease-in-out transform hover:bg-opacity-90 ${
                 match.result === "Win" ? "bg-[#07325F] border-l-4 border-green-500" : "bg-[#07325F] border-l-4 border-red-500"
               }`}
             >
@@ -122,7 +124,7 @@ const LastMatchesCard = ({ userId }:LastMatchesCardProps) => {
                     alt={`Avatar of ${match.player1.username}`}
                   />
                   <div className="text-white text-lg font-semibold">{match.player1.username}</div>
-                  <div className={`text-lg font-bold ${match.result === "Win" ? "text-green-500" : "text-red-500"}`}>
+                  <div className={"text-lg font-bold text-green-500"}>
                     {match.player1.score}
                   </div>
                 </div>
@@ -137,7 +139,7 @@ const LastMatchesCard = ({ userId }:LastMatchesCardProps) => {
                     alt={`Avatar of ${match.player2.username}`}
                   />
                   <div className="text-white text-lg font-semibold">{match.player2.username}</div>
-                  <div className={`text-lg font-bold ${match.result === "Loss" ? "text-green-500" : "text-red-500"}`}>
+                  <div className={"text-lg font-bold text-red-500"}>
                     {match.player2.score}
                   </div>
                 </div>

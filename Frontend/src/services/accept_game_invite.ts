@@ -10,7 +10,7 @@
 //     }
 
 //     try {
-//         const response = await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/chat/accept_game_invite/`, 
+//         const response = await axios.post(`/api/chat/accept_game_invite/`, 
 //             { room_name: roomName },
 //             {
 //                 headers: {

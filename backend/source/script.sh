@@ -1,5 +1,5 @@
 #!/bin/sh
-
-python /server/manage.py makemigrations
-python /server/manage.py migrate
-python /server/manage.py runserver 0.0.0.0:8001
+set -e
+cd /server
+python manage.py migrate --noinput
+exec uvicorn server.asgi:application --host 0.0.0.0 --port 8001 --proxy-headers --forwarded-allow-ips "*"

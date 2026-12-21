@@ -3,6 +3,7 @@
 import { useEffect, useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import axios from 'axios';
+import { message } from 'antd';
 import { useRouter } from 'next/navigation';
 
 const OAuthCallback = () => {
@@ -14,16 +15,20 @@ const OAuthCallback = () => {
     const code = searchParams.get('code'); 
     // $1.log(code)
 
-    if (code) {
+    const expected = sessionStorage.getItem('oauthState');
+    sessionStorage.removeItem('oauthState');
+
+    if (code && expected && searchParams.get('state') === expected) {
       axios
-        .post(`${process.env.NEXT_PUBLIC_API_URL}/register/intra-42/`, { code }) 
+        .post(`/api/register/intra-42/`, { code }) 
         .then((response) => {
           // $1.log('OAuth successful:', response.data);
           window.localStorage.setItem('accessToken', response.data.access);
           router.push("/dashboard");
         })
         .catch((error) => {
-          // $1.error('OAuth error:', error);
+          message.error(error.response?.data?.error || 'Signing in with 42 failed.');
+          router.push('/signin');
          
         })
         .finally(() => {
@@ -31,7 +36,7 @@ const OAuthCallback = () => {
         });
     } else {
    
-      // $1.error('OAuth code is missing or invalid');
+      router.push('/signin');
       setLoading(false); 
     }
   }, [searchParams]); 

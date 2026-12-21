@@ -15,11 +15,12 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
   useEffect(() => {
     const getProfileData = async () => {
       if (!token) {
-        router.push('/'); 
+        router.push('/signin'); 
         return;
       }
       try {
         const data = await FetchProfile(token);
+        if (!data?.informations) throw new Error('not signed in');
         dispatch(updateProfile(data.informations));
         setIsLoading(false); 
       } catch (err) {

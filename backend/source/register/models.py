@@ -1,10 +1,14 @@
 import re, secrets , string
-from django.db import models
-from django.db.models import Q
+from django.db import models, transaction
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
 from django.contrib.auth.models import BaseUserManager, AbstractBaseUser
 from security.models import SECURITY
 from account.models import STATICS
 from server.settings import DEFAULT_PICTURE
+
+# Letters of any alphabet, with spaces, hyphens and apostrophes inside (Jean-Luc, El Amrani, O'Brien).
+NAME = re.compile(r"[^\W\d_]+(?:[ '’-][^\W\d_]+)*")
 
 def generate_token(length=32):
     return ''.join(secrets.choice(string.ascii_letters + string.digits) for _ in range(length))
@@ -13,19 +17,21 @@ class RegisterException(Exception):
     pass
 
 class RegisterManager(BaseUserManager):
-    def create_user(self, requested):
-        if requested.get('provider_id', None) is None:
+    @transaction.atomic
+    def create_user(self, requested, provider_id=None, photo_url=None):
+        # Only our own 42 login passes provider_id: never read it from a visitor's data.
+        if provider_id is None:
             self.ValidateRegister(requested)
         fields = {
             'SECURE' : SECURITY.objects.create(),
             'DETAILS' : STATICS.objects.create(),
-            'provider_id' : requested.get('provider_id', None),
-            'photo_url' : requested.get('photo_url', DEFAULT_PICTURE),
+            'provider_id' : provider_id,
+            'photo_url' : photo_url or DEFAULT_PICTURE,
             'username': requested.get('username'),
             'password' :  requested.get('password'),
             'last_name': requested.get('last_name'),
             'first_name': requested.get('first_name'),
-            'email':  self.normalize_email(requested.get('email')),
+            'email': (requested.get('email') or '').strip().lower(),
             'token_notify' : generate_token(length=38),
             'token_chat' : generate_token(length=38),
         }
@@ -35,11 +41,11 @@ class RegisterManager(BaseUserManager):
         return user
 
     @staticmethod
-    def ValidateRegister(requested, validate=True):
+    def ValidateRegister(requested, validate=True, account=None):
         RegisterManager.ValidateName(requested.get('first_name', None), True, validate)
         RegisterManager.ValidateName(requested.get('last_name', None), False,  validate)
-        RegisterManager.ValidateUsername(requested.get('username', None),  validate)
-        RegisterManager.ValidateEmail(requested.get('email', None),  validate)
+        RegisterManager.ValidateUsername(requested.get('username', None),  validate, account)
+        RegisterManager.ValidateEmail(requested.get('email', None),  validate, account)
         RegisterManager.ValidatePassword(requested.get('password', None), requested.get('repassword', None),  validate)
 
     @staticmethod
@@ -52,18 +58,18 @@ class RegisterManager(BaseUserManager):
                 raise RegisterException('14')
             if len(name) < 2 or len(name) > 29:
                 raise RegisterException('15')
-            if not bool(re.match(r'^[A-Za-z]+$', name)):
+            if not NAME.fullmatch(name):
                 raise RegisterException('16')
         else:
             if not name:
                 raise RegisterException('17')
             if len(name) < 2 or len(name) > 29:
                 raise RegisterException('18')
-            if not bool(re.match(r'^[A-Za-z]+$', name)):
+            if not NAME.fullmatch(name):
                 raise RegisterException('19')
 
     @staticmethod
-    def ValidateUsername(username, to_validate):
+    def ValidateUsername(username, to_validate, account=None):
         if not to_validate and not username:
             return
 
@@ -79,7 +85,7 @@ class RegisterManager(BaseUserManager):
         if not re.search(r'[a-z]', username):
             raise RegisterException('12')
 
-        existing_user = Register.objects.filter(Q(username=username)).first()
+        existing_user = Register.objects.filter(username=username).exclude(id=account and account.id).exists()
         if existing_user:
             raise RegisterException("13")
 
@@ -88,18 +94,20 @@ class RegisterManager(BaseUserManager):
             raise RegisterException("13")
 
     @staticmethod
-    def ValidateEmail(email, to_validate):
+    def ValidateEmail(email, to_validate, account=None):
         if not to_validate and not email:
             return 
 
         if not email:
             raise RegisterException("6")
-        email_regex = r"^[\w\.-]+@[\w\.-]+\.\w+$"
-        if not re.match(email_regex, email):
-            raise EmailValidationError("Invalid email format.")
+        email = email.strip()
         if len(email) > 98:
             raise RegisterException("8")
-        existing_email = Register.objects.filter(Q(email=email)).first()
+        try:
+            validate_email(email)
+        except ValidationError:
+            raise RegisterException("9")
+        existing_email = Register.objects.filter(email__iexact=email).exclude(id=account and account.id).exists()
         if existing_email:
             raise RegisterException("7")
 
@@ -120,7 +128,7 @@ class RegisterManager(BaseUserManager):
             raise RegisterException("23")
         if not re.search(r'\d', password):
             raise RegisterException("24")
-        if not re.search(r'[!@#$%^&*(),.?":{}|<>]', password):
+        if not re.search(r'[^A-Za-z0-9\s]', password):
             raise RegisterException("25")
         if not re_password:
             raise RegisterException("4")
@@ -133,11 +141,10 @@ class Register(AbstractBaseUser):
     first_name = models.CharField(max_length=30)
     username = models.CharField(max_length=30, unique=True)
     email = models.EmailField(max_length=100, unique=True)
-    password = models.CharField(max_length=100, null=True)
-    photo_url = models.URLField(default=DEFAULT_PICTURE)
+    password = models.CharField(max_length=128, null=True)
+    photo_url = models.CharField(max_length=500, default=DEFAULT_PICTURE)
     picture = models.ImageField(upload_to='avatars/', default='avatars/unknown.jpeg', blank=True)
     
-    is_online = models.BooleanField(default=False)
     SECURE = models.OneToOneField(SECURITY, on_delete=models.CASCADE, null=True)
     DETAILS = models.OneToOneField(STATICS, on_delete=models.CASCADE, null=True)
     
@@ -148,9 +155,14 @@ class Register(AbstractBaseUser):
     ACCOUNT = models.CharField(max_length=20, default='NORMAL')
     USERNAME_FIELD = 'email'
 
-    provider_id = models.BigIntegerField(null=True)
+    provider_id = models.BigIntegerField(null=True, unique=True)
     
     objects = RegisterManager()
+
+    @property
+    def is_online(self):
+        from realtime.models import Presence
+        return Presence.fresh().filter(user=self).exists()
 
     def __str__(self):
         return self.email

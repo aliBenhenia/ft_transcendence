@@ -1,0 +1,19 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["fra1"],
+  "services": {
+    "frontend": { "root": "Frontend/", "framework": "nextjs" },
+    "backend": {
+      "root": "backend/source/",
+      "entrypoint": "server.asgi:application",
+      "buildCommand": "python manage.py migrate --noinput",
+      "functions": { "server/asgi.py": { "maxDuration": 300 } }
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": { "service": "backend" } },
+    { "source": "/ws/(.*)", "destination": { "service": "backend" } },
+    { "source": "/media/(.*)", "destination": { "service": "backend" } },
+    { "source": "/(.*)", "destination": { "service": "frontend" } }
+  ]
+}

@@ -43,7 +43,7 @@ const FriendSearch = () => {
 
         setLoading(true);
         try {
-            const response = await axios.get(`${process.env.NEXT_PUBLIC_API_URL}/friends/search/?username=${value}`, {
+            const response = await axios.get(`/api/friends/search/?username=${value}`, {
                 headers: { 'Authorization': `Bearer ${token}` }
             });
             setResults(response.data.success);

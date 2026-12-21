@@ -3,7 +3,8 @@ from register.models import Register
 from .cases import ERROR_MSG, SUCCESS_MSG
 from rest_framework.response import Response
 from .models import REQUEST, FRIENDS, BLOCKER
-from .tools import get_user, re
+from .tools import get_user
+from realtime.models import Presence
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.decorators import api_view, permission_classes
 
@@ -54,9 +55,9 @@ def search_query(request):
         return Response({'error': ERROR_MSG['3']}, status=400)
     # if not re.match(r'^[a-z0-9_]+$', username):
     #     return Response({'error': ERROR_MSG['2']}, status=400)
-    users = Register.objects.filter(username__startswith=username).exclude(id=account.id)[:10]
+    users = Register.objects.filter(username__istartswith=username).exclude(id=account.id)[:10]
     if not users:
-        return Response({'error': ERROR_MSG['1']}, status=404)
+        return Response({'success': []}, status=200)
     queryset = []
     for user in users:
         information = {
@@ -76,6 +77,8 @@ def query_friends(request):
     _friends = FRIENDS.objects.filter(Q(account=account) | Q(friends=account))
     if not _friends:
         return Response({'vide': True}, status=200)
+    _friends = _friends.select_related('account', 'friends')
+    online = set(Presence.fresh().values_list('user_id', flat=True))
     data = []
     for end in _friends:
         friend = end.account if end.account != account else end.friends
@@ -84,10 +87,12 @@ def query_friends(request):
             'username' : friend.username,
             'picture' : friend.photo_url,
             'is_blocked' : False,
+            'online' : friend.id in online,
         }
         already = BLOCKER.objects.filter(Q(blocker=account, blocked=friend) | Q(blocker=friend, blocked=account)).first()
         if already:
             information['is_blocked'] = True
+            information['online'] = False
             information['blocked_by'] = account.username if already.blocker == account else friend.username
         
         data.append(information)

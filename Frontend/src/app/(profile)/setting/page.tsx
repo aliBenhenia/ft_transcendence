@@ -9,6 +9,7 @@ import FetchProfile from '@/services/FetchProfile';
 import { message } from 'antd';
 import axios from 'axios';
 import SendResetLink from './SendResetLink'
+import { compressImage } from '@/utils/compress-image'
 export default function Settings() {
   const profileState = useSelector((state: RootState) => state.profile)
   const dispatch = useDispatch()
@@ -31,7 +32,7 @@ export default function Settings() {
     const getProfileData = async () => {
       try {
         const data = await FetchProfile(token)
-        dispatch(updateProfile(data.informations))
+        if (data?.informations) dispatch(updateProfile(data.informations))
       } catch (err) {
         setError('Failed to fetch profile data')
         setTimeout(() => setError(''), 3000)
@@ -76,7 +77,7 @@ export default function Settings() {
    
 
     const formData = new FormData()
-    if (avatar) formData.append('picture', avatar)
+    if (avatar) formData.append('picture', await compressImage(avatar))
     if (username) formData.append('username', username)
     if (email) formData.append('email', email)
     if (firstName) formData.append('first_name', firstName)
@@ -86,7 +87,7 @@ export default function Settings() {
     if (rePassword) formData.append('re_password', rePassword)
 
     try {
-      const response = await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/account/update/`, formData, {
+      const response = await axios.post(`/api/account/update/`, formData, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -99,6 +100,8 @@ export default function Settings() {
       dispatch(updateProfile(data.informations))
 
       setAvatar(null)
+      setUsername('')
+      setEmail('')
       setPreviewUrl('')
       setFirstName('')
       setLastName('')
@@ -162,6 +165,7 @@ export default function Settings() {
                   <input
                     type="file"
                     accept="image/*"
+                    aria-label="Change picture"
                     onChange={handleAvatarChange}
                     className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                   />

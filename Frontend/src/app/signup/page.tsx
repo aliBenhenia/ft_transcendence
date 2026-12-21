@@ -1,7 +1,8 @@
 // ```jsx
 "use client";
 
-import React, { useState, useRef, ChangeEvent } from "react";
+import React, { useEffect, useState, useRef, ChangeEvent } from "react";
+import { getFeatures, goTo42 } from "@/utils/features";
 import { message } from 'antd';
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 import axios from 'axios';
@@ -18,6 +19,7 @@ export default function CreateAccount() {
   const [hidePass, setHidePass] = useState<boolean>(true);
   const [hideConfirmPass, setHideConfirmPass] = useState<boolean>(true);
   const [isTermsAccepted, setIsTermsAccepted] = useState<boolean>(false);
+  const [oauth42, setOauth42] = useState<string | null>(null);
   const [error, setError] = useState<ErrorProps>({});
   const [data, setData] = useState<ErrorProps>({});
   const inputFname = useRef<HTMLInputElement>(null);
@@ -27,16 +29,20 @@ export default function CreateAccount() {
   const inputPassword = useRef<HTMLInputElement>(null);
   const inputConfirmPassword = useRef<HTMLInputElement>(null);
   
+  useEffect(() => {
+    getFeatures().then((f) => setOauth42(f.oauth42));
+  }, []);
+
   const isAllSpaces = (str: string): boolean => str.trim().length === 0;
   
-  const isValidInput = (input: React.RefObject<HTMLInputElement>, confirmPasswordInput?: React.RefObject<HTMLInputElement>) => {
+  const isValidInput = (input: React.RefObject<HTMLInputElement | null>, confirmPasswordInput?: React.RefObject<HTMLInputElement | null>) => {
     const value = input.current?.value || "";
     if (input.current?.type != 'password') {
       return value.trim() === "" ? { valid: false, error: 'Field is required' } : { valid: true, error: '' };
     } else {
       if (value.length === 0) return { valid: false, error: 'Field is required' };
       if (isAllSpaces(value)) return { valid: false, error: 'Field does not accept all spaces' };
-      if (value.length < 8) return { valid: false, error: 'Password must be at least 8 characters long' };
+      if (value.length < 12) return { valid: false, error: 'At least 12 characters, with a capital letter, a small letter, a number and a symbol' };
     }
     return { valid: true, error: '' };
   };
@@ -106,7 +112,7 @@ export default function CreateAccount() {
       return;
     }
     try {
-      const response = await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/register/create-account/`, newData, {
+      const response = await axios.post(`/api/register/create-account/`, newData, {
         headers: {
           'Content-Type': 'application/json',
         },
@@ -127,7 +133,7 @@ export default function CreateAccount() {
         return;
       }
       if (error.response) {
-        const errorMsg = error.response.data?.detail || 'Registration failed. Please check your details.';
+        const errorMsg = error.response.data?.error || error.response.data?.detail || 'Registration failed. Please check your details.';
         message.error(errorMsg);
         setError(prev => ({ ...prev, general: errorMsg }));
       } else if (error.request) {
@@ -141,12 +147,7 @@ export default function CreateAccount() {
   };
   
   const handleRegisterRemote = () => {
-    const redirectUri:string | undefined = process.env.NEXT_PUBLIC_REDIRECT_URI;
-    if (!redirectUri) {
-      message.error('Redirect URI is not set');
-      return;
-    }
-    window.location.href = redirectUri;
+    if (oauth42) goTo42(oauth42);
   };
 
   return (
@@ -173,7 +174,7 @@ export default function CreateAccount() {
             <p className="text-gray-300">Create your account to start playing</p>
           </div>
 
-          <div className="flex flex-col space-y-4 mb-6">
+          {oauth42 && <><div className="flex flex-col space-y-4 mb-6">
             <motion.button 
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
@@ -192,7 +193,7 @@ export default function CreateAccount() {
             <div className="relative flex justify-center text-sm">
               <span className="px-2 bg-transparent text-gray-400">or continue with</span>
             </div>
-          </div>
+          </div></>}
 
           <form className="space-y-6" onSubmit={handleSubmit}>
             <div className="flex flex-col lg:flex-row space-y-4 lg:space-y-0 lg:space-x-4">
@@ -313,18 +314,6 @@ export default function CreateAccount() {
             </p>
           </div>
           
-          <div className="mt-8 text-center">
-            <p className="text-xs text-gray-500">
-              By creating an account, you agree to our{' '}
-              <Link href="/terms" className="text-cyan-400 hover:text-cyan-300 transition-colors">
-                Terms of Service
-              </Link>{' '}
-              and{' '}
-              <Link href="/privacy" className="text-cyan-400 hover:text-cyan-300 transition-colors">
-                Privacy Policy
-              </Link>
-            </p>
-          </div>
         </motion.div>
       </div>
     </div>

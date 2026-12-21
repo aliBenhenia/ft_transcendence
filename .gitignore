@@ -1,0 +1,7 @@
+.env
+.env.*
+!.env_template
+.vercel
+node_modules
+__pycache__/
+*.pyc

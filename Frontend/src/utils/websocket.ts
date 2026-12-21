@@ -1,8 +1,6 @@
-export const createWebSocketConnection = (token: string | null, room_name : string ): WebSocket => {
-    if (!token) {
-      throw new Error("Invalid token: WebSocket connection cannot be created");
-    }
-    const url = process.env.NEXT_PUBLIC_WS_URL || "localhost:9003";
-    const query = room_name ? `token=${token}&room_name=${room_name}`:`token=${token}`;
-    return new WebSocket(`${url}/pingpong/?${query}`);
-  };
+/** Address of a live connection on this same site. */
+export const socketUrl = (path: "connection" | "pingpong", params: Record<string, string>) => {
+  const own = `${window.location.protocol === "https:" ? "wss" : "ws"}://${window.location.host}/ws`;
+  const base = (process.env.NEXT_PUBLIC_WS_URL || own).replace(/\/$/, "");
+  return `${base}/${path}/?${new URLSearchParams(params)}`;
+};

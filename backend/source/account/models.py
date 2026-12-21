@@ -1,5 +1,11 @@
 from django.db import models
 
+
+def level_floor(level):
+    """Experience needed to reach a level: 0, 100, 300, 600, 1000, 1500, ..."""
+    return 50 * level * (level + 1)
+
+
 class STATICS(models.Model):
 
     win = models.IntegerField(default=0)
@@ -10,26 +16,12 @@ class STATICS(models.Model):
     level = models.IntegerField(default=0)
     level_progress_percentage = models.IntegerField(default=0)
 
-    def calculate_level(self):
-
-        xps_for_each_level = [0, 100, 300, 600, 1000]
-
-        for i, xp_for_each_level in enumerate(xps_for_each_level, start=0):
-            if self.xp_total < xps_for_each_level[1]:
-                return 0
-            elif self.xp_total <= xp_for_each_level:
-                return i - 1
-
-    def level_pogress(self):
-        xp_for_each_level = [0, 100, 300, 600, 1000]
-        level = self.calculate_level()
-        current_level_xp = xp_for_each_level[level]
-        next_level_xp = xp_for_each_level[level + 1]
-        xp_in_current_level = self.xp_total - current_level_xp
-        xp_for_level = next_level_xp - current_level_xp
-        return ( xp_in_current_level / xp_for_level ) * 100
-
     def save(self, *args, **kwargs):
-        self.level = self.calculate_level()
-        self.level_progress_percentage = self.level_pogress()
+        self.xp_total = max(0, self.xp_total)
+        level = 0
+        while self.xp_total >= level_floor(level + 1):
+            level += 1
+        floor = level_floor(level)
+        self.level = level
+        self.level_progress_percentage = int((self.xp_total - floor) * 100 / (level_floor(level + 1) - floor))
         super().save(*args, **kwargs)

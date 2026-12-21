@@ -9,7 +9,7 @@ import { message } from "antd";
 import axios from "axios";
 import logoOAuth from "../assets/42_logo.png";
 import Image from "next/image";
-import FetchProfile from "@/services/FetchProfile";
+import { getFeatures, goTo42 } from "@/utils/features";
 
 export default function SignIn() {
   const inputEmail = useRef<HTMLInputElement>(null);
@@ -20,14 +20,17 @@ export default function SignIn() {
   const [loading, setLoading] = useState(false);
   const [passErr, setPassErr] = useState(false);
   const [isLogged, setIsLogged] = useState(true);
+  const [oauth42, setOauth42] = useState<string | null>(null);
   const router = useRouter();
   useEffect(() => {
-    const token = localStorage.getItem("accessToken") || '';
+    const token = localStorage.getItem("accessToken");
+    getFeatures().then((f) => setOauth42(f.oauth42));
+    if (!token) return;
     const checkisLogged = async () => {
       setIsLogged(false);
       // console.log("===> ",process.env.NEXT_PUBLIC_API_URL)
       try {
-        const res = await axios.get(`${process.env.NEXT_PUBLIC_API_URL}/account/profile/`, {
+        const res = await axios.get(`/api/account/profile/`, {
             headers: {
                 'Authorization': `Bearer ${token}`,
                 'Content-Type': 'application/json'
@@ -38,9 +41,7 @@ export default function SignIn() {
         }
     } catch (err: any) {
       // $1.log(err.status);
-        if (err.status === 401) {
-          setIsLogged(true);
-        }
+        setIsLogged(true);
     }
       
     };
@@ -61,7 +62,7 @@ export default function SignIn() {
     }
   };
 
-  const isValidInput = (input: React.RefObject<HTMLInputElement>) => {
+  const isValidInput = (input: React.RefObject<HTMLInputElement | null>) => {
     const value = input.current?.value || "";
     if (input.current?.type !== "password") {
       if (value.trim() === "") {
@@ -114,7 +115,7 @@ export default function SignIn() {
     // }
 
     try {
-      const response = await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/login/token/`, {
+      const response = await axios.post(`/api/login/token/`, {
         email: data.email,
         password: data.password,
       });
@@ -124,7 +125,7 @@ export default function SignIn() {
       if (response.status == 200) {
         if (result["2FA"] === true) {
           localStorage.setItem(`user_id`,result.user_id)
-          message.success("You need to verify 2FA authentication");
+          message.success("We emailed you a login code");
           router.push("/2fa");
           setLoading(false);
           return;
@@ -139,7 +140,7 @@ export default function SignIn() {
       }
     } catch (error: any) {
       // $1.log(error);
-      message.error(error.response.data.error || "Login failed");
+      message.error(error.response?.data?.error || "The site could not be reached. Please try again.");
     } finally {
       
       setLoading(false);  // Always stop loading when the request completes
@@ -147,13 +148,7 @@ export default function SignIn() {
   };
   // OAuth login
   const handleLogin = () => {
-    const redirectUri:string | undefined = process.env.NEXT_PUBLIC_REDIRECT_URI;
-    if (!redirectUri)
-    {
-      message.error('Redirect URI is not set');
-      return;
-    }
-    router.push(redirectUri);
+    if (oauth42) goTo42(oauth42);
   };
   return (
     <>
@@ -164,7 +159,7 @@ export default function SignIn() {
           <div className="bg-cover bg-center absolute top-0 left-0 w-full h-full opacity-50"></div>
           <div className={`${styles.box} relative p-8 rounded-lg shadow-lg`}>
             <h2 className="text-2xl font-semibold text-white text-center mb-6">Sign In</h2>
-            <div className="flex flex-col space-y-4 mb-6">
+            {oauth42 && <><div className="flex flex-col space-y-4 mb-6">
                 <button 
                 onClick={handleLogin}
                 className="w-full bg-[#3E3C49] text-white p-4 rounded-lg shadow-lg flex items-center justify-center space-x-3 hover:bg-[#5A575F] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#3E3C49] transition duration-300 ease-in-out">
@@ -177,14 +172,15 @@ export default function SignIn() {
               <div className="flex-grow border-t border-gray-600"></div>
               <span className="mx-4 text-gray-400">Or sign in with email</span>
               <div className="flex-grow border-t border-gray-600"></div>
-            </div>
+            </div></>}
             <form className="space-y-6" onSubmit={handleSubmit}>
               <div>
                 <input
                   ref={inputEmail}
-                  type="text"
+                  type="email"
                   name="email"
-                  placeholder="Email "
+                  autoComplete="email"
+                  placeholder="Email"
                   className="w-full bg-[#D9D9D9] p-2 rounded text-black outline-none"
                   value={data.email}
                   onChange={handleInputChange}
@@ -193,7 +189,7 @@ export default function SignIn() {
               </div>
               <div className="relative ">
                 <input
-                  autoComplete="off"
+                  autoComplete="current-password"
                   ref={inputPassword}
                   type={hidePass ? "password" : "text"}
                   name="password"
@@ -225,7 +221,7 @@ export default function SignIn() {
             </form>
             {error.general && <p className="text-red-500 text-center mt-4">{error.general}</p>}
             <p className="text-center text-gray-400 mt-4">
-              Dont have an account? <Link href="/signup">Sign up</Link>
+              Don&apos;t have an account? <Link href="/signup">Sign up</Link>
             </p>
           </div>
         </div>

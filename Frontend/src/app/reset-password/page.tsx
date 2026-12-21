@@ -41,7 +41,7 @@ const ResetPassword = () => {
     // $1.log(token)
     try {
       const response = await axios.post(
-        `${process.env.NEXT_PUBLIC_API_URL}/secure/reset-password/`, // Make sure this URL is correct for your backend
+        `/api/secure/reset-password/`, // Make sure this URL is correct for your backend
         {
           uid,
           token,

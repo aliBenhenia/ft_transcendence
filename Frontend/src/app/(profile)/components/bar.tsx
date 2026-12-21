@@ -34,7 +34,7 @@ const Nav = () => {
 
   const handleLogout = () => {
     window.localStorage.removeItem("accessToken");
-    router.push("/");
+    window.location.href = "/";
   };
 
   useEffect(() => {
@@ -56,7 +56,7 @@ const Nav = () => {
   const menuItems = [
     { label: <Link href="/dashboard">Dashboard</Link>, key: "1", icon: <FaHome className="text-xl" /> },
     { label: <Link href="/game">Game</Link>, key: "2", icon: <FaGamepad className="text-xl" /> },
-    { label: <Link href="/tournament">tournament</Link>, key: "3", icon: <GiChampions className="text-xl"/> },
+    { label: <Link href="/tournament">Tournament</Link>, key: "3", icon: <GiChampions className="text-xl"/> },
     { label: <Link href="/chat">Chat</Link>, key: "4", icon: <FaCommentAlt className="text-xl" /> },
     { label: <Link href="/setting">Setting</Link>, key: "5", icon: <FaCog className="text-xl" /> },
     { label: <Link href="/req">Friends</Link>, key: "6", icon: <FaSearch className="text-xl" /> },
@@ -96,7 +96,7 @@ const Nav = () => {
           <p className="mt-2 text-gray-500 font-bold font-mono">@{profileState.username}</p>
         </div>
 
-        <Menu theme="dark" mode="inline" items={menuItems} className="text-lg " />
+        <Menu theme="dark" mode="inline" items={menuItems} className="text-lg " onClick={() => isMobile && setCollapsed(true)} />
         <div className="absolute bottom-4 left-0 w-full">
           <button
             className="text-white hover:text-red-400 p-5 w-full flex justify-center items-center"

@@ -1,29 +1,24 @@
-from channels.middleware import BaseMiddleware
 from urllib.parse import parse_qs
-from asgiref.sync import sync_to_async
+
+from channels.db import database_sync_to_async
+from channels.middleware import BaseMiddleware
+from rest_framework_simplejwt.exceptions import TokenError
+from rest_framework_simplejwt.tokens import AccessToken
+
 from register.models import Register
-import jwt
-from server.settings import SECRET_KEY
+
 
 class TokenAuthMiddleware(BaseMiddleware):
-    async def __call__(self, scope, receive, send):
-        path = scope['path']
-        print(path)
-        if path not in ("/ws/pingpong/", "/ws/connection/"):
-            return
-        query_params = parse_qs(scope['query_string'].decode())
-        token = query_params.get('token', [None])[0]
-        if token:
-            scope['user'] = await self.get_user_from_token(token)
-        else:
-            scope['user'] = None
-        return await super().__call__(scope, receive, send)
+    """Signs a socket in with the access token given in ?token=."""
 
-    @sync_to_async
-    def get_user_from_token(self, token):
+    async def __call__(self, scope, receive, send):
+        token = parse_qs(scope['query_string'].decode()).get('token', [None])[0]
+        user = await self.find_user(token) if token else None
+        return await super().__call__({**scope, 'user': user}, receive, send)
+
+    @database_sync_to_async
+    def find_user(self, token):
         try:
-            payload = jwt.decode(token, SECRET_KEY, algorithms=['HS256'])
-            return Register.objects.get(id=payload['user_id'])
-        except Exception as e:
-            print("error in token ws middlware:", str(e))
+            return Register.objects.select_related('DETAILS').filter(id=AccessToken(token)['user_id']).first()
+        except (TokenError, KeyError):
             return None

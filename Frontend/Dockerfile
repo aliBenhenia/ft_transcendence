@@ -1,9 +1,8 @@
-FROM node:18
+FROM node:22
 
 WORKDIR /app
-RUN touch .env
 COPY package*.json ./
-RUN npm install
+RUN npm ci
 COPY . .
-RUN chmod +x script.sh
-CMD ["sh", "script.sh"]
+RUN npm run build
+CMD ["npm", "start"]

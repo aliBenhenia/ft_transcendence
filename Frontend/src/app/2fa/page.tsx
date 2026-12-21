@@ -15,10 +15,11 @@ const TwoFactorAuth = () => {
         const user_id = localStorage.getItem(`user_id`);
         try {
             setLoading(true);
-            const response = await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/secure/verification/check/`, 
+            const response = await axios.post(`/api/secure/verification/check/`, 
                 { code,user_id }, 
             );
             localStorage.setItem(`accessToken`,response.data.access);
+            localStorage.removeItem('user_id');
             router.push("/dashboard");
         } catch (error:any) {
             if (error.response) {
@@ -35,8 +36,11 @@ const TwoFactorAuth = () => {
     return (
         <div className="flex flex-col items-center justify-center h-screen bg-[#001529]">
             <h1 className="text-3xl font-bold text-white mb-6">Two-Factor Authentication</h1>
+            <p className="text-gray-300 mb-4">Enter the 6-digit code we emailed you.</p>
             <input 
                 type="text" 
+                inputMode="numeric"
+                autoComplete="one-time-code"
                 value={code} 
                 onChange={(e) => setCode(e.target.value)} 
                 placeholder="Enter 2FA Code" 

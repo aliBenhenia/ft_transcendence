@@ -26,7 +26,7 @@ const ProfileCard = () => {
     }
 
     try {
-      const response = await axios.get(`${process.env.NEXT_PUBLIC_API_URL}/account/2FA/`, {
+      const response = await axios.get(`/api/account/2FA/`, {
         headers: {
           'Authorization': `Bearer ${token}`,
         },
@@ -57,7 +57,7 @@ const ProfileCard = () => {
 
     try {
       setLoading(true);
-      const response = await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/account/2FA/`, payload, {
+      const response = await axios.post(`/api/account/2FA/`, payload, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json',
@@ -76,7 +76,7 @@ const ProfileCard = () => {
           return;
         }
       }
-      message.error('Failed to toggle 2FA');
+      message.error(error.response?.data?.error || 'Failed to change two-factor login');
     } finally {
       setLoading(false);
     }
@@ -98,7 +98,7 @@ const ProfileCard = () => {
             src={profileState.picture}
             alt="Avatar"
             className="rounded-full border-4 border-white hover:border-blue-500 transition duration-500 ease-in-out"
-            style={{ width: '100px', height: '100px' }}
+            style={{ width: '100px', height: '100px', objectFit: 'cover' }}
           />
         </motion.div>
         <div className="text-white text-center sm:text-left mt-6 sm:mt-0 sm:ml-8 flex-1">

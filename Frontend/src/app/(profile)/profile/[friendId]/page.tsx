@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import GameStats from "../GameStates";
 import LastMatchesCard from "../LastMatchesCard";
 import FetchProfileUser from "@/services/fetchProfileUser";
@@ -34,7 +34,8 @@ interface profileData {
   id? : number;
   level_percentage?: number;
 }
-const ProfilePage = (props: any) => {
+const ProfilePage = () => {
+  const friendId = decodeURIComponent(useParams<{ friendId: string }>().friendId);
   const { unreadCount } = useSelector((state: RootState) => state.notifications);
   const profileState = useSelector((state: RootState) => state.profile);
   const router = useRouter();
@@ -53,7 +54,7 @@ const ProfilePage = (props: any) => {
       return;
     }
     try {
-      const res = await axios.get(`${process.env.NEXT_PUBLIC_API_URL}/friends/status/?username=${props.params.friendId}`, {
+      const res = await axios.get(`/api/friends/status/?username=${friendId}`, {
         headers: { 'Authorization': `Bearer ${localStorage.getItem("accessToken")}` },
       });
       if (res.data.success) {
@@ -85,10 +86,11 @@ const ProfilePage = (props: any) => {
 
     const getProfileData = async () => {
       try {
-        const data = await FetchProfileUser(token, props.params.friendId);
-        if (isUser(data.account.username)) router.push("/dashboard");
+        const data = await FetchProfileUser(token, friendId);
+        if (!data) return router.push("/dashboard");
+        if (isUser(data.account.username)) return router.push("/dashboard");
         setProfileData(data.account);
-        setListFriends(data.details.friends);
+        setListFriends(data.details?.friends || []);
         setError(false);
       } catch (err:any) {
         setError(true);
@@ -99,19 +101,19 @@ const ProfilePage = (props: any) => {
 
     const checkFriendAndBlockStatus = async () => {
       try {
-        const response = await axios.get(`${process.env.NEXT_PUBLIC_API_URL}/friends/status/?username=${props.params.friendId}`, {
+        const response = await axios.get(`/api/friends/status/?username=${friendId}`, {
           headers: { 'Authorization': `Bearer ${localStorage.getItem("accessToken")}` },
         });
 
         if (response.data.success) {
-          const { is_friends, on_request, is_blocked,blocked_by } = response.data.success;
+          const { is_friends, on_request, invite_me, is_blocked,blocked_by } = response.data.success;
           if (is_blocked)
           {
             if (blocked_by !== profileState.username)
               router.push("/dashboard");
           }
             
-          setFriendStatus(is_friends ? "friends" : on_request ? "pending" : "not_friends");
+          setFriendStatus(is_friends ? "friends" : on_request ? "pending" : invite_me ? "invited" : "not_friends");
           if (is_blocked)
             setFriendStatus("friends");
           setBlockStatus(is_blocked);
@@ -123,8 +125,9 @@ const ProfilePage = (props: any) => {
       }
     };
 
-    getProfileData().then(() => checkFriendAndBlockStatus());
-  }, [props.params.friendId, unreadCount,blockStatus]);
+    if (profileState.username !== friendId) getProfileData().then(() => checkFriendAndBlockStatus());
+    else router.push("/dashboard");
+  }, [friendId, unreadCount,blockStatus]);
 
   const handleSendFriendRequest = async () => {
     const token = localStorage.getItem("accessToken");
@@ -134,7 +137,7 @@ const ProfilePage = (props: any) => {
     }
 
     try {
-      const response = await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/friends/request/`, {
+      const response = await axios.post(`/api/friends/request/`, {
         username: profileData.username,
       }, {
         headers: { 'Authorization': `Bearer ${token}` },
@@ -151,6 +154,18 @@ const ProfilePage = (props: any) => {
     }
   };
 
+  const handleAcceptFriendRequest = async () => {
+    try {
+      await axios.post(`/api/friends/accept/`, { username: profileData.username }, {
+        headers: { 'Authorization': `Bearer ${localStorage.getItem("accessToken")}` },
+      });
+      message.success("You are now friends!");
+      setFriendStatus("friends");
+    } catch (error:any) {
+      message.error(error.response?.data?.error || error.message);
+    }
+  };
+
   const handleCancelFriendRequest = async () => {
     const token = localStorage.getItem("accessToken");
     if (!token || !profileData.username) {
@@ -159,14 +174,14 @@ const ProfilePage = (props: any) => {
     }
 
     try {
-      const response = await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/friends/decline/`, {
+      const response = await axios.post(`/api/friends/decline/`, {
         username: profileData.username,
       }, {
         headers: { 'Authorization': `Bearer ${token}` },
       });
 
       if (response.data.success) {
-        message.success("You have successfully declined the friend request.");
+        message.success("Friend request removed.");
         setFriendStatus("not_friends");
       }
     } catch (error:any) {
@@ -187,7 +202,7 @@ const ProfilePage = (props: any) => {
       return;
 
     try {
-      const response = await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/friends/block/`, {
+      const response = await axios.post(`/api/friends/block/`, {
         username: profileData.username,
       }, {
         headers: { 'Authorization': `Bearer ${token}` },
@@ -211,7 +226,7 @@ const ProfilePage = (props: any) => {
     }
 
     try {
-      const response = await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/friends/unblock/`, {
+      const response = await axios.post(`/api/friends/unblock/`, {
         username: profileData.username,
       }, {
         headers: { 'Authorization': `Bearer ${token}` },
@@ -237,7 +252,7 @@ const ProfilePage = (props: any) => {
     if (isBlocked)
       return;
     try {
-      const response = await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/friends/delete/`, {
+      const response = await axios.post(`/api/friends/delete/`, {
         username: profileData.username,
       }, {
         headers: { 'Authorization': `Bearer ${token}` },
@@ -254,16 +269,12 @@ const ProfilePage = (props: any) => {
   };
 
   return (
-    <div className="h-screen">
-      <div className="py-12 px-6 w-full flex">
+    <div className="min-h-full">
+      <div className="py-6 px-3 md:py-12 md:px-6 w-full flex">
         <div className="w-full">
           <motion.div className="relative mx-auto bg-[#00152993] rounded-2xl shadow-lg overflow-hidden">
             <PinContainer className="w-full object-cover" title={profileData.username} href={profileData.username}>
-              <img
-                className="w-full h-56 object-cover"
-                src="https://antmedia.io/wp-content/uploads/2023/04/gamer-chair-with-multicolored-neon-lights-1-scaled.jpg"
-                alt="Cover"
-              />
+              <div className="w-full h-56 bg-gradient-to-r from-cyan-600 via-blue-700 to-purple-700" />
             </PinContainer>
             <div className="p-4 pt-0">
               <div className="flex items-center">
@@ -311,7 +322,8 @@ const ProfilePage = (props: any) => {
              
               <div className="mt-4 flex flex-col sm:flex-row justify-around gap-4">
                 <button
-                  onClick={() => router.push(`/chat`)}
+                  hidden={friendStatus !== "friends" || blockStatus}
+                  onClick={() => router.push(`/chat?with=${profileData.username}`)}
                   className="flex items-center justify-center py-3 px-5 bg-green-600 text-white text-lg font-semibold rounded-xl hover:bg-green-700 active:bg-green-800 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 transition-all duration-300 ease-in-out"
                 >
                   <FaComment className="mr-2 text-xl" />  {/* Add chat icon with margin */}
@@ -325,6 +337,16 @@ const ProfilePage = (props: any) => {
                   <FaUserPlus className="mr-2 text-xl" /> {/* Icon with margin */}
                   Send Request
                 </button>
+                )}
+                {friendStatus === "invited" && (
+                  <>
+                    <button onClick={handleAcceptFriendRequest} className="py-3 px-5 bg-blue-600 text-white text-lg font-semibold rounded-xl hover:bg-blue-700">
+                      Accept Request
+                    </button>
+                    <button onClick={handleCancelFriendRequest} className="py-3 px-5 bg-red-600 text-white text-lg font-semibold rounded-xl hover:bg-red-700">
+                      Decline
+                    </button>
+                  </>
                 )}
                 {friendStatus === "pending" && (
                   <>
@@ -363,7 +385,7 @@ const ProfilePage = (props: any) => {
                 className="flex items-center justify-center py-3 px-5 bg-blue-600 text-white text-lg font-semibold rounded-xl hover:bg-slate-700 active:bg-slate-800 focus:outline-none focus:ring-2  focus:ring-offset-2 transition-all duration-300 ease-in-out transform "
               >
                 <CiCircleRemove className="mr-2 text-xl" />
-                remove
+                Remove
               </button>
     </div>
                     )}
@@ -380,7 +402,7 @@ const ProfilePage = (props: any) => {
               loss={profileData.loss}
               matches={profileData.total_match}
               win={profileData.win}
-              isUser={props.params.friendId}
+              isUser={friendId}
               last_match= {profileData.last_match}
             />
            {

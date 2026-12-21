@@ -14,7 +14,7 @@ const rejectGameInvite = async (roomName:any)  => {
     try {
        
         const response = await axios.post(
-            `${process.env.NEXT_PUBLIC_API_URL}/chat/reject_game_invite/`,  
+            `/api/chat/reject_game_invite/`,  
             { room_name: roomName }, 
             {
                 headers: {

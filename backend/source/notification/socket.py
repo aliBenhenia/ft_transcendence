@@ -1,129 +1,77 @@
-import json, jwt
-from server import settings
-from asgiref.sync import sync_to_async
-from channels.layers import get_channel_layer
+import asyncio
+import json
+
 from channels.db import database_sync_to_async
-from notification.models import Register, NOTIFY
 from channels.generic.websocket import AsyncWebsocketConsumer
-from pingpong.handle import forward_event_pingpong, on_sending
+from django.db.models import Q
+from django.utils import timezone
 
-green = "\033[92m"
-OFFLINE = '1337'
+from friends.models import BLOCKER, FRIENDS
+from realtime.hub import Member, hub
+from realtime.models import PRESENCE_WINDOW, Presence
 
-class Notifications(AsyncWebsocketConsumer):
-    ONLINE = {}
+
+def user_group(user_id):
+    return f'u{user_id}'
+
+
+def friend_groups(user):
+    pairs = FRIENDS.objects.filter(Q(account=user) | Q(friends=user)).values_list('account_id', 'friends_id')
+    blocked = {i for pair in BLOCKER.objects.filter(Q(blocker=user) | Q(blocked=user)).values_list('blocker_id', 'blocked_id') for i in pair}
+    ids = {i for pair in pairs for i in pair} - {user.id} - blocked
+    return [user_group(i) for i in ids]
+
+
+class Notifications(Member, AsyncWebsocketConsumer):
+    """Personal events of the signed-in user, and the online status of friends."""
 
     async def connect(self):
-        try:
-            self.user = self.scope['user']
-            await self.accept()
-            if self.user:
-                await self.set_online_status(True)
-                await self.add_user_to_online_group()
-                
-                print(f'{green}[+] {self.user.username} connected to room: {self.user.token_notify}')
-                await self.channel_layer.group_add(self.user.token_notify, self.channel_name)
-                await self.channel_layer.group_add(OFFLINE, self.channel_name)
-            else:
-                await self.send(json.dumps({'case':'unauthorized'}))
-                return await self.close()
-        except Exception as e:
-            await self.close()
+        self.user = self.scope.get('user')
+        await self.accept()
+        if self.user is None:
+            await self.send(json.dumps({'case': 'unauthorized'}))
+            return await self.close()
+        await self.open_inbox()
+        await self.join(user_group(self.user.id))
+        if await self.arrive():
+            await self.announce('ONLINE')
+        await self.send(json.dumps({'case': 'READY'}))
+        self.spawn(self.heartbeat())
+
+    async def disconnect(self, code):
+        if self.user is None or not hasattr(self, 'inbox'):
+            return
+        self.close_inbox()
+        if await self.depart():
+            await self.announce('OFFLINE')
 
     @database_sync_to_async
-    def set_online_status(self, status):
-        if self.user:
-            self.user.is_online = status
-            self.user.save(update_fields=['is_online'])
+    def arrive(self):
+        first = not Presence.fresh().filter(user=self.user).exists()
+        Presence.objects.create(connection=self.connection, user=self.user)
+        Presence.objects.filter(seen_at__lt=timezone.now() - 4 * PRESENCE_WINDOW).delete()
+        return first
 
-    async def add_user_to_online_group(self):
-        if not Notifications.ONLINE.get(self.user.username):
-            Notifications.ONLINE[self.user.username] = 1
-            await self.broadcast_connection_status('ONLINE')
-        else:
-            Notifications.ONLINE[self.user.username] += 1
+    @database_sync_to_async
+    def depart(self):
+        Presence.objects.filter(connection=self.connection).delete()
+        return not Presence.fresh().filter(user=self.user).exists()
 
-    async def disconnect(self, close_code):
-        if self.user is None:
-            return
-        active_connections = Notifications.ONLINE.get(self.user.username, 0)
-        if active_connections <= 1:
-            await self.set_online_status(False)
-            Notifications.ONLINE.pop(self.user.username, None)
-            await self.broadcast_connection_status('OFFLINE')
-        else:
-            Notifications.ONLINE[self.user.username] -= 1
-        await self.channel_layer.group_discard(self.user.token_notify, self.channel_name)
-        await self.channel_layer.group_discard(OFFLINE, self.channel_name)
-        await self.close()
+    @database_sync_to_async
+    def beat(self):
+        if not Presence.objects.filter(connection=self.connection).update(seen_at=timezone.now()):
+            Presence.objects.create(connection=self.connection, user=self.user)
 
-    async def broadcast_connection_status(self, status):
-        """Notify all users in the OFFLINE group of the user's status change."""
-        try:
-            await self.channel_layer.group_send(
-                OFFLINE,
-                {
-                    'type': 'on_broadcast',
-                    'sender': self.user.username,
-                    'case': status,
-                }
-            )
-        except Exception as e:
-            print(f'[ERROR] Broadcasting status: {e}')
+    async def heartbeat(self):
+        while True:
+            await asyncio.sleep(25)
+            await self.beat()
 
-    async def on_broadcast(self, event):
-        """Receive broadcast messages and send to WebSocket."""
-        await self.send_json({
-            'case': event['case'],
-            'sender': event['sender'],
-        })
+    async def announce(self, status):
+        groups = await database_sync_to_async(friend_groups)(self.user)
+        if groups:
+            await hub.publish(groups, {'case': status, 'sender': self.user.username})
 
-    async def broadcast(self, event):
-        """Send broadcast event to WebSocket."""
-        await self.send_json({
-            'time': event['time'],
-            'case': event['case'],
-            'sender': event['sender'],
-            'picture': event['picture'],
-            'full-name': event['full-name'],
-        })
-
-    async def notify_message(self, event):
-        """Send notification message to WebSocket."""
-        await self.send_json({
-            'case': 'NEW_MESSAGE',
-            'time': event['time'],
-            'message': event['message'],
-            'sender': event['sender'],
-            'picture': event['picture'],
-            'full-name': event['full-name'],
-        })
-
-    async def game_invite(self, event):
-        await self.send_json({
-            'case': 'GAME_INVITE',
-            'room_name': event['room_name'],
-            'sender': event['sender'],
-            'picture': event['picture'],
-            'full-name': event['full-name'],
-        })
-
-    async def join_room(self, event):
-        await self.send_json({
-            'case': 'GAME_READY',
-            'room_name' : event['room_name'],
-        })
-
-    async def game_rejected(self, event):
-        await self.send_json({
-            'case': 'GAME_REJECTED',
-            'sender': event['sender'],
-            'picture': event['picture'],
-            'full-name': event['full-name'],
-        })
-
-    async def on_forward(self, event):
-        await on_sending(self, event)
-
-    async def send_json(self, data):
-        await self.send(text_data=json.dumps(data))
+    async def on_event(self, event):
+        if event.get('case'):
+            await self.send(json.dumps(event))

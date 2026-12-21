@@ -1,133 +1,139 @@
-
 import React, { useEffect } from 'react';
 import { useDispatch } from 'react-redux';
-import { notification, Avatar,Button } from 'antd';
-import { addNotification, togleOnline } from '@/store/slices/notificationsSlice';
+import { notification, Avatar } from 'antd';
+import { addNotification, fetchNotifications, togleOnline } from '@/store/slices/notificationsSlice';
 import { useRouter } from 'next/navigation';
+import { socketUrl } from '@/utils/websocket';
 
+// The hosting ends a connection after five minutes: a new one is opened just before.
+const RENEW_AFTER = 270_000;
 
-interface ServerMessage {
-  case: 'ONLINE' | 'OFFLINE' | 'NEW_MESSAGE' | 'INVITATION' | 'DECLINE' | 'ACCEPT' | 'UNFRIEND' | `GAME_INVITE` | "unauthorized";
-  sender: string;
-  picture?: string;
-  'full-name'?: string;
-  room_name ? : string
-
-}
-
-const useWebSocket = (url: string) => {
+const useWebSocket = () => {
   const dispatch = useDispatch();
   const router = useRouter();
 
   useEffect(() => {
-    const token = localStorage.getItem('accessToken');
-    if (!url || !token) return;
-    const socket = new WebSocket(`${url}${token}`);
+    let current: WebSocket | null = null;
+    let stopped = false;
+    let failures = 0;
+    let wasLost = false;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    let renew: ReturnType<typeof setTimeout> | undefined;
 
-    const handleNotification = (message: string, content: string, icon: React.ReactNode = null, duration: number = 5) => {
+    const toast = (message: string, description: string, picture?: string) =>
       notification.open({
         message,
-        description: content,
-        placement: 'bottomLeft',
-        icon,
-        duration,
-        onClick: () => {
-          // $1.log(`${message} Clicked!`);
-        },
+        description,
+        placement: 'topRight',
+        pauseOnHover: false,
+        icon: React.createElement(Avatar, { src: picture }),
+        duration: 3,
       });
-    };
 
-
-    const addNewNotification = (serverMessage: ServerMessage) => {
-      const newNotification = {
+    const remember = (m: any) =>
+      dispatch(addNotification({
         seen: false,
-        time: new Date().toISOString(),
-        subject: serverMessage.case,
-        sender: serverMessage.sender,
-        picture: serverMessage.picture,
-        'full-name': serverMessage['full-name'] || 'Unknown Sender',
-        room_name :serverMessage.room_name
-      };
-      dispatch(addNotification(newNotification));
+        time: m.time || new Date().toISOString(),
+        subject: m.case,
+        sender: m.sender,
+        picture: m.picture,
+        'full-name': m['full-name'] || m.sender,
+        room_name: m.room_name,
+      }));
+
+    const catchUp = () => {
+      const token = localStorage.getItem('accessToken');
+      if (token) dispatch(fetchNotifications(token) as any);
+      window.dispatchEvent(new Event('live-resync'));
     };
 
-    socket.onopen = () => {
-      // $1.log("WebSocket connection established.");
-      
-    };
-
-    socket.onmessage = (event: MessageEvent) => {
-      // $1.log("WebSocket message received:===>", event.data);
-      const serverMessage = JSON.parse(event.data);
-      const { case: messageCase, sender, picture } = serverMessage;
-     
-      switch (messageCase) {
+    const handle = (m: any) => {
+      switch (m.case) {
+        case 'READY':
+          failures = 0;
+          if (wasLost) catchUp();
+          wasLost = false;
+          break;
+        case 'RESYNC':
+          catchUp();
+          break;
         case 'ONLINE':
         case 'OFFLINE':
-          dispatch(togleOnline(serverMessage));
+          dispatch(togleOnline(m));
           break;
-
-        case 'NEW_MESSAGE':
-          handleNotification(
-            ` from ${sender}`,
-            `${(serverMessage.message as string).slice(0, 14)}...`,
-            React.createElement(Avatar, { src: picture }),
-            2
-          );
-          addNewNotification(serverMessage);
+        case 'NEW_MESSAGE': {
+          const text = String(m.message);
+          // Not for the conversation that is open on screen.
+          if (document.body.dataset.chat !== m.sender) toast(`Message from ${m.sender}`, text.length > 40 ? `${text.slice(0, 40)}...` : text, m.picture);
+          remember(m);
           break;
-
+        }
         case 'INVITATION':
-          handleNotification('New Friend Request', `Request from: ${sender}`,React.createElement(Avatar, { src: picture }), 2);
-          addNewNotification(serverMessage);
+          toast('New Friend Request', `Request from: ${m.sender}`, m.picture);
+          remember(m);
           break;
-
-        case 'DECLINE':
-          handleNotification('Cancelled Friend Request', `Cancelled from: ${sender}`,React.createElement(Avatar, { src: picture }), 2);
-          addNewNotification(serverMessage);
-          break;
-
         case 'ACCEPT':
-          handleNotification('Friend Request Accepted', `Accepted from: ${sender}`,React.createElement(Avatar, { src: picture }), 2);
-          addNewNotification(serverMessage);
+          toast('Friend Request Accepted', `Accepted by: ${m.sender}`, m.picture);
+          remember(m);
           break;
-
-        case 'UNFRIEND':
-          handleNotification('Unfriended', `Unfriended by: ${sender}`,React.createElement(Avatar, { src: picture }), 2);
-          addNewNotification(serverMessage);
+        case 'GAME_INVITE':
+          remember(m);
           break;
-        case "GAME_INVITE":
-          addNewNotification(serverMessage);
+        case 'GAME_READY':
+          router.push(`/game/online?room_name=${m.room_name}`);
           break;
-        case "GAME_READY":
-          router.push(`/game/online?room_name=${serverMessage.room_name}`);
+        case 'GAME_REJECTED':
+          toast('Game Invite Declined', `Declined by: ${m.sender}`, m.picture);
           break;
-            
-        case "GAME_REJECTED":
-          handleNotification('Game Invite Rejected', `Rejected by: ${sender}`,React.createElement(Avatar, { src: picture }), 2);
-            
-            break;
-        case "unauthorized":
+        case 'unauthorized':
+          stopped = true;
           localStorage.removeItem('accessToken');
-          router.push('/');
+          router.push('/signin');
           break;
-        default:
-          // $1.warn("Unhandled message case:", messageCase);
       }
     };
 
-    socket.onerror = (error) => {
-      // $1.log("WebSocket error:", error);
+    const open = () => {
+      const token = localStorage.getItem('accessToken');
+      if (stopped || !token) return;
+      clearTimeout(retry);
+      clearTimeout(renew);
+      const socket = new WebSocket(socketUrl('connection', { token }));
+      const previous = current;
+      current = socket;
+      socket.onmessage = (event) => {
+        const m = JSON.parse(event.data);
+        // The old connection only closes once the new one works, so nothing is missed.
+        if (m.case === 'READY') previous?.close();
+        if (socket === current) handle(m);
+      };
+      socket.onclose = () => {
+        if (stopped || socket !== current) return;
+        wasLost = true;
+        failures += 1;
+        clearTimeout(renew);
+        retry = setTimeout(open, Math.min(15_000, 500 * 2 ** failures) * (0.7 + Math.random() * 0.6));
+      };
+      renew = setTimeout(open, RENEW_AFTER);
     };
 
-    socket.onclose = () => {
-      // $1.log("WebSocket connection closed.");
+    // Phones suspend pages in the background: look again when the page returns.
+    const wake = () => {
+      if (document.visibilityState === 'visible' && (!current || current.readyState > WebSocket.OPEN)) open();
     };
 
+    open();
+    document.addEventListener('visibilitychange', wake);
+    window.addEventListener('online', wake);
     return () => {
-        socket.close();
+      stopped = true;
+      clearTimeout(retry);
+      clearTimeout(renew);
+      document.removeEventListener('visibilitychange', wake);
+      window.removeEventListener('online', wake);
+      current?.close();
     };
-  }, []);
+  }, [dispatch, router]);
 };
 
 export default useWebSocket;

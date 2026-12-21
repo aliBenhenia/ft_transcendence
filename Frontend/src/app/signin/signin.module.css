@@ -9,9 +9,9 @@
   color: white;
   padding: 20px;
   border-radius: 10px;
-  margin-top: 100px;
+  margin: 24px 12px;
   width: 530px;
-  height: 619px;
+  max-width: 100%;
 }
 .box input
 {
@@ -26,13 +26,6 @@
   background-color: #07325F;
 }
 
-@media screen and (max-width: 600px)
-{
-  .box
-  {
-      width: 370px;
-  }
-}
 .firstSide
 {
     background-image: url('https://img.freepik.com/premium-photo/ready-player-one-style-autopunk-logo-avocadopunk-phoenician-art-screen-printing_973275-74860.jpg?w=1480');

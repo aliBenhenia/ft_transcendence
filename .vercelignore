@@ -1,0 +1,6 @@
+.env
+Frontend/.env
+backend/source/media
+backend/source/scripts
+**/__pycache__
+**/*.pyc

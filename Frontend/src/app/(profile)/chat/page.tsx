@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useState, useRef, use } from 'react'
+import React, { useEffect, useState, useRef } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { VscSend } from "react-icons/vsc";
 import { FaGamepad } from "react-icons/fa";
@@ -12,7 +12,6 @@ import { useRouter } from 'next/navigation';
 import axios from 'axios'
 
 
-import sortLastConversations from '@/services/sortLastConversations'
 import FetchProfile from '@/services/FetchProfile'
 
 export default function ChatPage() {
@@ -27,7 +26,8 @@ export default function ChatPage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [status, setStatus] = useState(false)
   const [isSending, setIsSending] = useState(false)
-  const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const [isMenuOpen, setIsMenuOpen] = useState(true)
+  const messagesBox = useRef<HTMLDivElement>(null)
   const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null
   const online = useSelector((state: any) => state.notifications.online);
   const newMessageNotification = useSelector((state: any) => state.notifications.notifications);
@@ -45,13 +45,47 @@ export default function ChatPage() {
   useEffect(() => {
     if (!token) return
     fetchFriends()
+  }, [])
+
+  // The socket was away for a moment: load what may have been missed.
+  useEffect(() => {
+    const refresh = () => {
+      fetchFriends(true)
+      if (selectedUser) addMessage(selectedUser.on_talk)
+    }
+    window.addEventListener('live-resync', refresh)
+    return () => window.removeEventListener('live-resync', refresh)
   }, [selectedUser])
+
+  useEffect(() => {
+    document.body.dataset.chat = selectedUser?.on_talk || ''
+    return () => { document.body.dataset.chat = '' }
+  }, [selectedUser])
+
+  // Keep the newest message in view.
+  useEffect(() => {
+    const box = messagesBox.current
+    if (box) box.scrollTop = box.scrollHeight
+  }, [messages, loading])
+
+  // A friend came online or left.
+  useEffect(() => {
+    if (!online?.sender) return
+    setUsers((list: any) => list.map((u: any) => u.username === online.sender ? { ...u, online: online.case === 'ONLINE' } : u))
+  }, [online])
+
+  // Opened from a profile: /chat?with=username
+  useEffect(() => {
+    const wanted = new URLSearchParams(window.location.search).get('with')
+    const friend = !selectedUser && wanted && users.find((u: any) => u.username === wanted && !u.is_blocked)
+    if (friend) fetchMessages(friend.username, false, friend)
+  }, [users])
 
   useEffect(() => {
     const checkUserStatus = async () => {
       if (selectedUser && online.sender === selectedUser.on_talk) {
         try {
-          const response = await axios.get(`${process.env.NEXT_PUBLIC_API_URL}/friends/status/?username=${selectedUser.on_talk}`, {
+          const response = await axios.get(`/api/friends/status/?username=${selectedUser.on_talk}`, {
             headers: { 'Authorization': `Bearer ${localStorage.getItem("accessToken")}` },
           });
           if (response.data.success) {
@@ -71,8 +105,7 @@ export default function ChatPage() {
   }, [online, selectedUser])
 
   useEffect(() => {
-    if (!users ||!Array.isArray(users) || users.length === 0) return
-    const filtered = users?.filter(
+    const filtered = users.filter(
       (user:any) =>
         user.is_blocked === false &&
         user.full_name.toLowerCase().includes(searchQuery.toLowerCase())
@@ -80,13 +113,13 @@ export default function ChatPage() {
     setFilteredUsers(filtered);
   }, [searchQuery, users])
 
-  const fetchFriends = async () => {
+  const fetchFriends = async (quiet = false) => {
     if (!token) return
     await FetchProfile(token)// just to check if user authenticated .
     setError(null)
-    setLoading(true)
+    if (!quiet) setLoading(true)
     try {
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/friends/list/`, {
+      const response = await fetch(`/api/friends/list/`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -97,13 +130,12 @@ export default function ChatPage() {
         const friendsList = data.information; // render the list as it is
         // check if friendsList is an array of objects or is empty
         if (!friendsList || friendsList.length === 0) {
-          setError('No friends found.')
+          setError('No friends yet. Search for a player at the top and send a request.')
           return;
         }
         setUsers(friendsList)
-        setFilteredUsers(friendsList)
       } else {
-        setError('No friends found.')
+        setError('No friends yet. Search for a player at the top and send a request.')
       }
     } catch (err:any) {
       setError('Failed to load friends list. Please try again.')
@@ -119,7 +151,7 @@ export default function ChatPage() {
     setError(null)
     setLoading(true)
     try {
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/chat/conversation/?account=${username}`, {
+      const response = await fetch(`/api/chat/conversation/?account=${username}`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -154,7 +186,7 @@ export default function ChatPage() {
   }
 
   const sendMessage = async () => {
-    if (!newMessage || !selectedUser?.on_talk || isSending || !token) return
+    if (!newMessage.trim() || !selectedUser?.on_talk || isSending || !token) return
     if (newMessage.length > 4100)
     {
       message.error('message must be less then 4100');
@@ -170,22 +202,6 @@ export default function ChatPage() {
       message: newMessage,
       time: new Date().toISOString(),
     }
-    try{
-      const res = await axios.get(`${process.env.NEXT_PUBLIC_API_URL}/friends/status/?username=${selectedUser.on_talk}`, {
-        headers: { 'Authorization': `Bearer ${localStorage.getItem("accessToken")}` },
-      });
-      if (res.data.success) {
-        const { is_blocked ,is_friends} = res.data.success;
-        
-        if (!is_friends || is_blocked)
-        {
-          message.error("Cannot send message");
-          return;
-        } 
-      }
-    }
-    catch(e:any){
-    }
   
     setMessages((prevMessages:any) => [...prevMessages, newMessageEntry])
     setNewMessage('')
@@ -194,7 +210,7 @@ export default function ChatPage() {
 
     try {
     
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/chat/message/`, {
+      const response = await fetch(`/api/chat/message/`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${token}`,
@@ -204,11 +220,11 @@ export default function ChatPage() {
       })
       const result = await response.json()
       if (!result.success) {
-        throw new Error(result.message || 'Error sending message.')
+        throw new Error(result.error || 'Error sending message.')
       }
-    } catch (err) {
-      setError('Failed to send message. Please try again.')
-      router.push('/dashboard')
+    } catch (err: any) {
+      message.error(err?.message || 'Failed to send message. Please try again.')
+      setNewMessage(newMessage)
       setMessages((prevMessages:any) => prevMessages.filter((msg:any) => msg !== newMessageEntry))
     } finally {
 
@@ -219,7 +235,7 @@ export default function ChatPage() {
   const addMessage = async (username:any) => {
     if (!selectedUser || selectedUser.on_talk !== username || !token) return
     try {
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/chat/conversation/?account=${username}`, {
+      const response = await fetch(`/api/chat/conversation/?account=${username}`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -241,7 +257,7 @@ export default function ChatPage() {
   const sendGameRequest = async () => {
     if (!selectedUser?.on_talk || !token) return
     try {
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/chat/send_game_invite/`, {
+      const response = await fetch(`/api/chat/send_game_invite/`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${token}`,
@@ -253,19 +269,20 @@ export default function ChatPage() {
       if (response.ok)
         router.push(`/game/online?room_name=${data.room_name}`)
       if (!data.success) {
-        throw new Error(data.message || 'Error sending game request.')
+        throw new Error(data.error || 'Error sending game request.')
       }
-    } catch (err) {
-        message.error('Error sending game request.')
+    } catch (err: any) {
+        message.error(err?.message || 'Error sending game request.')
     }
   }
   return (
-    <div className="flex flex-col h-screen bg-gray-900 text-white">
+    <div className="flex flex-col h-full bg-gray-900 text-white">
       {/* Header */}
       <header className="bg-slate-800 p-4 flex justify-between items-center shadow-2xl">
         <h1 className="text-2xl font-bold">Ping pong Chat</h1>
         <button
           onClick={() => setIsMenuOpen(!isMenuOpen)}
+          aria-label="Friends list"
           className="md:hidden bg-gray-700 p-2 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500"
         >
           <FaBars />
@@ -301,13 +318,13 @@ export default function ChatPage() {
                     <img src={user.picture} alt={user.full_name} className="w-10 h-10 rounded-full" />
                       <span
                         className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-gray-800 ${
-                          (user.username === selectedUser?.on_talk && status )? 'bg-green-500' : 'bg-gray-500'
+                          user.online ? 'bg-green-500' : 'bg-gray-500'
                         }`}
                       >
                       </span>
                       <span
-                        className={`animate-ping opacity-75 absolute bottom-0 right-0 w-3 h-3 rounded-full border-2  ${
-                          (user.username === selectedUser?.on_talk && status )? 'bg-green-500' : 'bg-gray-500'
+                        className={`hidden absolute bottom-0 right-0 w-3 h-3 rounded-full border-2  ${
+                          user.online ? 'bg-green-500' : 'bg-gray-500'
                         }`}
                       >
                       </span>
@@ -324,7 +341,7 @@ export default function ChatPage() {
         </aside>
 
         {/* Chat Area */}
-        <main className="flex-1 flex flex-col bg-gray-900 overflow-auto">
+        <main className={`flex-1 min-w-0 flex-col bg-gray-900 overflow-hidden ${isMenuOpen ? "hidden md:flex" : "flex"}`}>
           {selectedUser ? (
             <>
               {/* Chat Header */}
@@ -339,7 +356,7 @@ export default function ChatPage() {
                     }`}
                   ></span>
                   <span
-                    className={`animate-ping opacity-75 absolute bottom-0 right-0 w-3 h-3 rounded-full border-2  ${
+                    className={`hidden absolute bottom-0 right-0 w-3 h-3 rounded-full border-2  ${
                       status ? 'bg-green-500' : 'bg-gray-500'
                     }`}
                   ></span>
@@ -351,7 +368,7 @@ export default function ChatPage() {
               </div>
 
               {/* Messages */}
-              <div className="flex-1 overflow-y-auto p-4 space-y-4 mb-[140px] overflow-x-auto">
+              <div ref={messagesBox} className="flex-1 overflow-y-auto p-4 space-y-4">
                 {loading ? (
                   <div className="flex justify-center items-center h-full">
                     <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
@@ -382,7 +399,7 @@ export default function ChatPage() {
               </div>
 
               {/* Message Input */}
-              <div className="bg-gray-800 p-4 border-t border-gray-700 fixed bottom-[0] md:w-[50%] ">
+              <div className="bg-gray-800 p-4 border-t border-gray-700">
                 <div className="flex items-center space-x-2">
                   <input
                     type="text"
@@ -390,10 +407,11 @@ export default function ChatPage() {
                     onChange={(e) => setNewMessage(e.target.value)}
                     onKeyDown={handleKeyPress}
                     placeholder="Type your message..."
-                    className="flex-1 px-4 py-2 rounded-full bg-gray-700 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="flex-1 min-w-0 px-4 py-2 rounded-full bg-gray-700 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                   <button 
                     onClick={sendMessage}
+                    aria-label="Send"
                     disabled={loading || !newMessage.trim() || isSending}
                     className="px-4 py-2 bg-blue-600 text-white rounded-full hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 transition-colors duration-200"
                   >
@@ -405,6 +423,8 @@ export default function ChatPage() {
                   </button>
                   <button
                   onClick={sendGameRequest}
+                  title="Invite to a game"
+                  aria-label="Invite to a game"
                   className="p-2 bg-gray-700 rounded-full hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500">
                     <FaGamepad />
                   </button>

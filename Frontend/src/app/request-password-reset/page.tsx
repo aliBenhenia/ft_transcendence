@@ -31,11 +31,10 @@ const ResetPassword = () => {
     setLocateLoading(true);
     try {
       const response = await axios.post(
-        `${process.env.NEXT_PUBLIC_API_URL}/secure/request-password-reset/`, // Make sure this path corresponds to your Django API
+        `/api/secure/request-password-reset/`, // Make sure this path corresponds to your Django API
         { email:account }
       );
-      setUser(response.data.success);
-      message.success(response.data.message);
+            message.success(response.data.message);
     } catch (err) {
       handleError(err);
     } finally {

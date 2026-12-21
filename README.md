@@ -46,23 +46,19 @@
 - Ensure **Docker Compose** is installed. You can install it via [Docker Desktop](https://docs.docker.com/compose/install/).
 
 ### **Steps to Run**
-1. Clone the repository:
+1. Clone the repository and enter it:
    ```bash
    git clone https://github.com/aliBenhenia/ft_transcendence
-   ```
-2. Navigate to the project directory:
-   ```bash
    cd ft_transcendence
    ```
-3. Start the application using Docker Compose:
-   ```bash
-   docker compose up
-   ```
-4. Open your browser (Chrome or Firefox) and visit:
-   ```
-   https://localhost:8443/
-   ```
-   - **Note**: The site uses a self-signed certificate. You can safely proceed past the security warning.
+2. Copy `.env_template` to `.env` and choose a `POSTGRES_PASSWORD` and a `SECRET_KEY`.
+3. Start it with `docker compose up` and open `https://localhost:8443/` (self-signed certificate).
+
+### **Hosting on Vercel**
+`vercel.json` puts the site (`Frontend`) and the server (`backend/source`) on one address.
+Connect a Neon Postgres database to the project; tables are created during the build.
+Live events and games travel between server instances through PostgreSQL LISTEN/NOTIFY, and
+profile pictures are stored in the database. `/api/health/` shows whether everything works.
 
 ---
 

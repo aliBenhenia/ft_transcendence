@@ -1,9 +1,9 @@
 from django.db.models import Q
 from register.models import Register
-from asgiref.sync import async_to_sync
 from .cases import ERROR_MSG, SUCCESS_MSG
 from rest_framework.response import Response
-from channels.layers import get_channel_layer
+from notification.socket import user_group
+from realtime.hub import publish
 from .models import REQUEST, FRIENDS, BLOCKER
 from notification.tools import create_notification
 from rest_framework.permissions import IsAuthenticated
@@ -15,16 +15,14 @@ def make_notification(sender, reciver, subject):
 
     if not notify:
         return False
-    channel_layer = get_channel_layer()
     notification_data =  {
-        'type': 'broadcast',
         'case': notify.content,
         'time' : str(notify.time),
         'sender' : sender.username,
         'picture' : str(sender.photo_url),
         'full-name' : f"{sender.first_name} {sender.last_name}",
     }
-    async_to_sync(channel_layer.group_send)(reciver.token_notify,notification_data)
+    publish(user_group(reciver.id), notification_data)
     return True
 
 @api_view(['POST'])
@@ -56,8 +54,9 @@ def account_request(request_id):
                     return Response({'error': ERROR_MSG["20"]}, status=400)
             return Response({'error' : ERROR_MSG['13']}, status=400)
         
-        new_request = REQUEST.objects.create(sender=account, reciver=client)
-        new_request.save()
+        if is_blocked(account, client)[0]:
+            return Response({'error' : ERROR_MSG['11']}, status=400)
+        REQUEST.objects.create(sender=account, reciver=client)
         make_notification(account, client, 'INVITATION')
         return Response({'success': SUCCESS_MSG['1']}, status=200)
     except:
@@ -136,7 +135,7 @@ def friend_remove(request_id):
         client, error = get_user(reciver_user)
         if error:
             return Response({'error': error}, status=404)
-        if client == account:
+        if client == account or is_blocked(account, client)[0]:
             return Response({'error' : ERROR_MSG['11']}, status=400)
         is_friends = FRIENDS.objects.filter(Q(account=account, friends=client) | Q(account=client, friends=account)).first()
         if is_friends:

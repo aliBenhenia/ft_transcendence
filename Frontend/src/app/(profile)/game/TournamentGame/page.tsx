@@ -3,7 +3,7 @@ import OneVone from '../../components/tournaments/tournamentGame';
 
 const TournamentGame: React.FC = () => {
     return (
-      <main className="h-screen flex items-center justify-center ">
+      <main className="min-h-full flex items-center justify-center ">
        <OneVone />
       </main>
     );
