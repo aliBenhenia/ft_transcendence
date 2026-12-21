@@ -1,473 +1,302 @@
-import json
-from channels.generic.websocket import AsyncWebsocketConsumer
-import random
-import string
+"""Online game socket.
+
+The connection of player 1 runs the game (the "host"). The other player may be
+connected to another server instance, so moves and game states travel through
+the hub. Connections can drop at any time (the hosting closes them after five
+minutes): a player who comes back within GRACE seconds continues the same game.
+"""
 import asyncio
-from .models import Game
-from chat.models import GameInvite
-from datetime import datetime
+import json
 import time
-from asgiref.sync import sync_to_async
-from channels.db import database_sync_to_async
 from urllib.parse import parse_qs
 
-math = __import__('math')
-green = "\033[92m"
-CANVAS_WIDTH = 800
-CANVAS_HEIGHT = 400
-PADDLE_WIDTH = 10
-PADDLE_HEIGHT = 100
-PADDLE_SPEED = 8
-BALL_SPEED = 5
-BALL_RADIUS = 10
-INITIAL_BALL_SPEED = 4
-BALL_SPEED_INCREMENT = 0.1
-MAX_BALL_SPEED = 13
-WINNING_SCORE = 5
-MOVEMENT_SMOOTHING = 0.8
+from channels.db import database_sync_to_async
+from channels.generic.websocket import AsyncWebsocketConsumer
 
-class LiveGameFlow(AsyncWebsocketConsumer):
-    connected_users = []
-    games = {}
-    game_queue = []
-    in_game = []
-    game_queues = {}
-    LEVEL_RANGE_INCREMENT = 1
-    MAX_WAIT_TIME = 30
-    invites = {}
+from realtime.hub import Member, hub
+from realtime.models import GameRoom
+from . import engine, rooms
+
+GRACE = 15
+SILENT = 6
+SEARCH_LIMIT = 90
+SEND_EVERY = 2      # ticks between two states: 30 per second
 
 
-    @staticmethod
-    def generate_room_id():
-        return ''.join(random.choices(string.ascii_lowercase + string.digits, k=9))
+class LiveGameFlow(Member, AsyncWebsocketConsumer):
+    room = None
+    number = None
+    playing = False
+    over = False
 
-    async def add_to_waiting_queue(self):
-        player_level = await sync_to_async(lambda: self.scope['user'].DETAILS.level)()
-        timestamp = time.time()
-        player_data = {
-            'player': self,
-            'level': player_level,
-            'timestamp': timestamp
-        }
-        if player_level not in self.game_queues:
-            self.game_queues[player_level] = []
-        self.game_queues[player_level].append(player_data)
-        print(self.game_queues.keys())
-        print(f"Player {self.scope['user'].username} (Level {player_level}) added to waiting queue.")
-        await self.send(text_data=json.dumps({
-            'type': 'searching',
-            'message': 'Looking for a match...'
-        }))
-
-        asyncio.create_task(self.find_match())
-        # await self.find_match()
-
-    async def find_match(self):
-        player_level = await sync_to_async(lambda: self.scope['user'].DETAILS.level)()
-        current_time = time.time()
-        level_range = 0
-
-        while level_range <= max(player_level, len(self.game_queues)):
-            # Check levels above and below the player's level
-            if self.channel_name not in self.channel_layer.channels:
-                return
-            if all(entry['player'] != self for queue in self.game_queues.values() for entry in queue):
-                return
-            for level_diff in range(-level_range, level_range + 1):
-                check_level = player_level + level_diff
-                if check_level in self.game_queues:
-                    # Filter out the current player and get viable opponents
-                    viable_opponents = [
-                        p for p in self.game_queues[check_level]
-                        if p['player'] != self
-                    ]
-                    # Sort opponents by wait time (longest wait first)
-                    viable_opponents.sort(
-                        key=lambda x: current_time - x['timestamp'],
-                        reverse=True
-                    )
-                    for opponent_data in viable_opponents:
-                        print("Opponent found")
-                        opponent = opponent_data['player']
-                        if any(entry['player'] == self for entry in self.game_queues.get(player_level, [])):
-                            # Remove both players from their queues
-                            self.game_queues[player_level] = [
-                                p for p in self.game_queues[player_level]
-                                if p['player'] != self
-                            ]
-                            self.game_queues[check_level] = [
-                                p for p in self.game_queues[check_level]
-                                if p['player'] != opponent
-                            ]
-                            # Clean up empty queues
-                            for level in list(self.game_queues.keys()):
-                                if not self.game_queues[level]:
-                                    del self.game_queues[level]
-                            # Start the game
-                            await self.start_game_with_opponent(opponent, None)
-                            return
-            wait_time = time.time() - current_time
-            if wait_time >= self.MAX_WAIT_TIME:
-                await self.send(text_data=json.dumps({
-                    'type' : 'searching_expanded'
-                }))
-                level_range += self.LEVEL_RANGE_INCREMENT
-                current_time = time.time()
-            await asyncio.sleep(1 / 60)
-        await self.send(text_data=json.dumps({'type' : 'no_opponent'}))
-
-    def initialize_game_state(self):
-        return {
-            'player1Y': CANVAS_HEIGHT / 2 - PADDLE_HEIGHT / 2,
-            'player2Y': CANVAS_HEIGHT / 2 - PADDLE_HEIGHT / 2,
-            'ballX': CANVAS_WIDTH / 2,
-            'ballY': CANVAS_HEIGHT / 2,
-            'ballSpeedX': INITIAL_BALL_SPEED * random.choice([-1, 1]),
-            'ballSpeedY': INITIAL_BALL_SPEED * random.choice([-0.5, 0.5]),
-            'score': [0, 0],
-        }
-
-    async def start_game_with_opponent(self, opponent, room_name):
-            if room_name == None:
-                room_name = self.generate_room_id()
-            self.games[room_name] = {
-                'players' : [self, opponent],
-                'game_state' : self.initialize_game_state()
-            }
-            for number, player in enumerate([self, opponent], start=1):
-                player.room_name = room_name
-                player.player_number = number
-                await player.send(text_data=json.dumps(
-                {
-                    'type': 'game_start',
-                    'player_number' : player.player_number,
-                    'room_name' : room_name,
-                    'player1_level' : await sync_to_async(lambda: self.scope['user'].DETAILS.level)(),
-                    'player2_level' : await sync_to_async(lambda: opponent.scope['user'].DETAILS.level)(),
-                    'player1_username' : self.scope['user'].username,
-                    'player2_username' : opponent.scope['user'].username,
-                    'player1_avatar' : getattr(self.scope['user'], 'photo_url', None),
-                    'player2_avatar' : getattr(opponent.scope['user'], 'photo_url', None)
-                }))
-            self.in_game.append(self.scope['user'].username)
-            self.in_game.append(opponent.scope['user'].username)
-            await asyncio.sleep(1)
-            print("before game task")
-            asyncio.create_task(self.game_task(room_name))
-
-    def update_game_state(self, state):
-        # Move the ball
-        next_ballX = state['ballX'] + state['ballSpeedX']
-        next_ballY = state['ballY'] + state['ballSpeedY']
-
-        # Ball collision with top and bottom walls
-        if next_ballY - BALL_RADIUS < 0:
-            next_ballY = BALL_RADIUS
-            state['ballSpeedY'] = abs(state['ballSpeedY'])
-        elif next_ballY + BALL_RADIUS > CANVAS_HEIGHT:
-            next_ballY = CANVAS_HEIGHT - BALL_RADIUS
-            state['ballSpeedY'] = -abs(state['ballSpeedY'])
-
-        # Determine which paddle to check for collision
-        is_left_paddle = state['ballSpeedX'] < 0
-        paddle_x = PADDLE_WIDTH if is_left_paddle else CANVAS_WIDTH - PADDLE_WIDTH - PADDLE_WIDTH
-        paddle_y = state['player1Y'] if is_left_paddle else state['player2Y']
-
-        # Check for collision with paddle
-        if (paddle_x - BALL_RADIUS <= next_ballX <= paddle_x + PADDLE_WIDTH + BALL_RADIUS):
-            if paddle_y - BALL_RADIUS <= next_ballY <= paddle_y + PADDLE_HEIGHT + BALL_RADIUS:
-                # Collision detected
-                collision_y = next_ballY - paddle_y
-                # Calculate collision point
-                collide_point = (collision_y - PADDLE_HEIGHT / 2) / (PADDLE_HEIGHT / 2)
-                angle = collide_point * (math.pi / 4)  # Max angle of 45 degrees
-                direction = 1 if is_left_paddle else -1
-                
-                speed = math.sqrt(state['ballSpeedX']**2 + state['ballSpeedY']**2)
-                state['ballSpeedX'] = direction * abs(speed * math.cos(angle))
-                state['ballSpeedY'] = speed * math.sin(angle)
-
-                # Move ball out of paddle to prevent sticking
-                if is_left_paddle:
-                    next_ballX = paddle_x + PADDLE_WIDTH + BALL_RADIUS
-                else:
-                    next_ballX = paddle_x - BALL_RADIUS
-
-                # Increase ball speed
-                self.increase_ball_speed(state)
-
-        # Update ball position
-        state['ballX'] = next_ballX
-        state['ballY'] = next_ballY
-
-        # Check if ball is out of bounds (scoring)
-        if state['ballX'] - BALL_RADIUS < 0:
-            # Player 2 scores
-            state['score'][1] += 1
-            self.reset_ball(state)
-        elif state['ballX'] + BALL_RADIUS > CANVAS_WIDTH:
-            # Player 1 scores
-            state['score'][0] += 1
-            self.reset_ball(state)
-
-    def increase_ball_speed(self, state):
-        current_speed = math.sqrt(state['ballSpeedX']**2 + state['ballSpeedY']**2)
-        if current_speed < MAX_BALL_SPEED:
-            speed_increase = min(BALL_SPEED_INCREMENT, MAX_BALL_SPEED - current_speed)
-            speed_multiplier = 1 + (speed_increase / current_speed)
-            state['ballSpeedX'] *= speed_multiplier
-            state['ballSpeedY'] *= speed_multiplier
-
-    def reset_ball(self, state):
-        state['ballX'] = CANVAS_WIDTH / 2
-        state['ballY'] = CANVAS_HEIGHT / 2
-        speed = BALL_SPEED
-        # Set the ball to move horizontally
-        state['ballSpeedX'] = speed * random.choice([-1, 1])
-        state['ballSpeedY'] = 0  # No vertical speed
-
-    def calculate_xp_to_add(self, player, oponnent_player, result):
-        if result == "win":
-            if player.level == oponnent_player.level:
-                return 25
-            if player.level < oponnent_player.level:
-                return 50
-            if player.level > oponnent_player.level:
-                return 10
-        else:
-            if player.level == oponnent_player.level:
-                return 25
-            if player.level < oponnent_player.level:
-                return 10
-            if player.level > oponnent_player.level:
-                return 50
-
-    @database_sync_to_async
-    def update_players_stats(self, winner_player, loser_player):
-        player_states = winner_player.DETAILS
-        player_states.win += 1
-        player_states.total_match += 1
-        player_states.last_match = "win"
-        player_states.xp_total += self.calculate_xp_to_add(winner_player.DETAILS, loser_player.DETAILS, "win")
-        player_states.save()
-        #
-        player_states = loser_player.DETAILS
-        player_states.loss += 1
-        player_states.total_match += 1
-        player_states.last_match = "loss"
-        if player_states.xp_total > 0:
-            player_states.xp_total -= self.calculate_xp_to_add(winner_player.DETAILS, loser_player.DETAILS, "loss")
-        player_states.save()
-
-    async def end_game(self, room_name, winner):
-        if room_name not in self.games:
-            return
-        
-        game = self.games[room_name]
-        players = game['players']
-        game_scores = game['game_state']['score']
-
-        winner_player = loser_player = None
-        winner_score = loser_score = 0
-        
-        for player in players:
-            player_score = game_scores[player.player_number - 1]
-            
-            if player.player_number == winner:
-                winner_player = player.user
-                winner_score = player_score
-                message = 'You win!'
-            else:
-                loser_player = player.user
-                loser_score = player_score
-                message = 'You lost!'
-
-            await player.send(text_data=json.dumps({
-                'type': 'game_ends',
-                'message': message,
-                'final_score': game_scores
-            }))
-
-        del self.games[room_name]
-
-        await self.update_players_stats(winner_player, loser_player)
-        await sync_to_async(Game.objects.create)(
-            end_time=datetime.now(),
-            winner=winner_player,
-            loser=loser_player,
-            winner_score=winner_score,
-            loser_score=loser_score
-        )
-
-    async def game_task(self, room_name):
-        while room_name in self.games:
-            game = self.games[room_name]
-            if len(game['players']) < 2:
-                self.games.pop(room_name)
-            self.update_game_state(game['game_state'])
-            # sending game states
-            for player in game['players']:
-                await player.send(text_data=json.dumps({
-                        'type': 'game_state',
-                        'game_state': game['game_state']
-                    }))
-            # Check for a winner
-            if game['game_state']['score'][0] >= WINNING_SCORE:
-                await self.end_game(room_name, winner=1)
-            elif game['game_state']['score'][1] >= WINNING_SCORE:
-                await self.end_game(room_name, winner=2)
-            await asyncio.sleep(1 / 60)
-
-    async def check_for_second_player(self, room_name, timeout):
-        try:
-            await asyncio.sleep(timeout)
-            if room_name in self.invites and len(self.invites[room_name]['connections']) == 1:
-                player = self.invites[room_name]['connections'][0]
-                del self.invites[room_name]
-                await player.send(text_data=json.dumps({"type": "timeout" , "message" : "No second player joined."}))
-                # try:
-                #     game_invite = await GameInvite.objects.aget(room_name=room_name)
-                #     game_invite.status = 'timeout'
-                #     await sync_to_async(game_invite.save)()
-                # except GameInvite.DoesNotExist:
-                #     print(f"GameInvite with room_name '{room_name}' does not exist.")
-                await self.close()
-        except Exception as e:
-            print(f"Error during timeout check: {e}")
-
-    async def game_rejected(self, event):
-        room_name = event['room_name']
-        if room_name in self.invites:
-            await self.send(text_data=json.dumps({"type": "game_rejected",  "message":"game rejected"}))
-            del self.invites[room_name]
-            await self.close()
-
-    async def handle_game_invite(self, room_name):
-        await self.channel_layer.group_add(room_name, self.channel_name)
-        if room_name in self.invites and self.user.id in self.invites[room_name]['players']:
-            for connection in self.invites[room_name]['connections']:
-                if connection.user.id == self.user.id:
-                    await self.send(json.dumps({'type' : 'close', 'message' : 'You are already in the room'}))
-                    self.user = None
-                    return await self.close()
-            self.invites[room_name]['connections'].append(self)
-            if (len(self.invites[room_name]['connections'])) == 2:
-                await self.invites[room_name]['connections'][0].send(text_data=json.dumps({"type": "game_accepted",  "message":"game invite accepted"}))
-                await self.start_game_with_opponent(self.invites[room_name]['connections'][0], room_name)
-                del self.invites[room_name]
-            elif (len(self.invites[room_name]['connections'])) == 1:
-                await self.send(text_data=json.dumps({"type": "waiting" , "message": "Waiting for player to join..."}))
-                asyncio.create_task(self.check_for_second_player(room_name, timeout=15))
-        else:
-            await self.send(text_data=json.dumps({"type" : "invalid_room" , "message": "Invalid room or game not found."}))
-            await self.close()
+    async def tell(self, kind, **data):
+        await self.send(text_data=json.dumps({'type': kind, **data}))
 
     async def connect(self):
-        self.user = self.scope['user']
-        query_params = parse_qs(self.scope['query_string'].decode())
-        room_name = query_params.get('room_name', [None])[0]
-        self.room_name = room_name
+        self.user = self.scope.get('user')
         await self.accept()
-
         if self.user is None:
-            await self.send(json.dumps({'type':'unauthorized'}))
+            await self.tell('unauthorized')
             return await self.close()
-
-        if self.user.id in self.connected_users:
-            self.user = None
-            await self.send(json.dumps({'type':'close', 'message':'already in queue or game!'}))
-            return await self.close()
-        self.connected_users.append(self.user.id)
-
-        if room_name != None:
-            await self.handle_game_invite(room_name)
-        ##
+        await self.open_inbox()
+        self.mine = f'g{self.user.id}'
+        await self.join(self.mine)
+        # Only one game window per player: the newest one wins.
+        await hub.publish(self.mine, {'kind': 'replaced', 'by': self.connection})
+        wanted = parse_qs(self.scope['query_string'].decode()).get('room_name', [None])[0]
+        if not wanted:
+            current = await database_sync_to_async(rooms.active_game)(self.user)
+            wanted = current and current.name
+        if wanted:
+            self.spawn(self.enter(wanted))
         else:
-            await self.add_to_waiting_queue()
+            self.spawn(self.search())
 
-    async def disconnect(self, close_code):
+    async def disconnect(self, code):
+        if self.user is None or not hasattr(self, 'inbox'):
+            return
+        self.close_inbox()
+        if not self.room or self.over:
+            return
+        if self.playing:
+            if self.number == 1:
+                await database_sync_to_async(rooms.save_state)(self.room, self.connection, self.state)
+            await self.share({'kind': 'left', 'n': self.number, 'by': self.connection})
+        elif self.number == 1 and self.searching:
+            await database_sync_to_async(rooms.cancel)(self.room, GameRoom.SEARCHING)
+
+    # -- before the game ----------------------------------------------------
+    searching = False
+
+    async def search(self):
+        self.searching = True
+        room = await database_sync_to_async(rooms.enter_queue)(self.user)
+        self.room, self.number = room.name, 1
+        await self.join(f'r{self.room}')
+        await self.tell('searching', message='Looking for a match...')
+        started, expanded = time.monotonic(), False
+        while not self.playing:
+            waited = time.monotonic() - started
+            if waited > SEARCH_LIMIT:
+                await database_sync_to_async(rooms.cancel)(self.room, GameRoom.SEARCHING)
+                await self.tell('no_opponent')
+                return await self.end()
+            if waited > 8 and not expanded:
+                expanded = True
+                await self.tell('searching_expanded')
+            room, joined = await database_sync_to_async(rooms.seek)(self.room, self.user, None if expanded else 1)
+            if room is None:
+                return await self.end()
+            if joined:
+                self.searching = False
+                self.room, self.number = room.name, 2
+                await self.join(f'r{self.room}')
+                await self.share({'kind': 'matched'})
+            if room.status == GameRoom.PLAYING:
+                return await self.begin()
+            await asyncio.sleep(1.5)
+
+    async def enter(self, name):
+        first = True
+        while not self.playing:
+            room, started = await database_sync_to_async(rooms.attend)(name, self.user)
+            if room is None or (room.status == GameRoom.CANCELLED and first):
+                await self.tell('invalid_room', message='This game is no longer available.')
+                return await self.end()
+            if first:
+                self.room, self.number = name, rooms.number_of(room, self.user)
+                await self.join(f'r{name}')
+            if room.status == GameRoom.FINISHED:
+                await self.introduce(room)
+                return await self.result(room.winner, room.state['score'], None)
+            if room.status == GameRoom.CANCELLED:
+                await self.tell('timeout', message='Your friend did not join.')
+                return await self.end()
+            if started:
+                await self.share({'kind': 'matched'})
+            if room.status == GameRoom.PLAYING:
+                return await self.begin()
+            if first:
+                await self.tell('waiting', message='Waiting for player to join...')
+            first = False
+            await asyncio.sleep(1.5)
+
+    async def introduce(self, room):
+        def players():
+            return room.player1, room.player2, room.player1.DETAILS.level, room.player2.DETAILS.level
+        one, two, level1, level2 = await database_sync_to_async(players)()
+        await self.tell(
+            'game_start', player_number=self.number, room_name=room.name,
+            player1_username=one.username, player2_username=two.username,
+            player1_avatar=one.photo_url, player2_avatar=two.photo_url,
+            player1_level=level1, player2_level=level2, game_state=room.state)
+
+    # -- the game -----------------------------------------------------------
+    async def begin(self):
+        if self.playing:
+            return
+        self.playing = True
+        self.searching = False
+        name = self.room
+        if self.number == 1:
+            room = await database_sync_to_async(rooms.take_host)(name, self.connection)
+        else:
+            room = await database_sync_to_async(GameRoom.objects.get)(name=name)
+        if room is None or room.status != GameRoom.PLAYING:
+            if room is None:
+                room = await database_sync_to_async(GameRoom.objects.get)(name=name)
+            await self.introduce(room)
+            if room.status == GameRoom.FINISHED:
+                return await self.result(room.winner, room.state['score'], None)
+            return await self.end()
+        self.state = room.state
+        self.moves = {1: 0, 2: 0}
+        self.heard = time.monotonic()
+        self.away = False
+        await self.introduce(room)
+        await self.share({'kind': 'here', 'n': self.number})
+        self.spawn(self.pulse())
+        if self.number == 1:
+            self.spawn(self.run())
+
+    def opponent_here(self):
+        return any(getattr(m, 'number', None) == 3 - self.number and getattr(m, 'room', None) == self.room
+                   and m.playing and not m.over for m in hub.members(f'r{self.room}'))
+
+    async def share(self, event):
+        """To both players. The database is skipped when both are on this instance."""
+        await hub.publish(f'r{self.room}', event, remote=not (self.playing and self.opponent_here()))
+
+    async def pulse(self):
+        """Tells the other player we are still here, and notices when they are not."""
+        while not self.over:
+            await self.share({'kind': 'here', 'n': self.number})
+            silence = time.monotonic() - self.heard
+            if silence > SILENT and not self.away:
+                self.away = True
+            if self.away and silence > GRACE:
+                score = [0, 0]
+                score[self.number - 1] = engine.WINNING_SCORE
+                return await self.finish(self.number, score, 'disconnected')
+            if self.away:
+                await self.tell('paused', message='Your opponent lost the connection. Waiting for them...',
+                                seconds=max(0, round(GRACE - silence)))
+            await asyncio.sleep(1)
+
+    async def run(self):
+        await asyncio.sleep(2)
+        clock, ticks, saved = time.monotonic(), 0, time.monotonic()
+        while not self.over:
+            now = time.monotonic()
+            if self.away:
+                clock = now
+                await asyncio.sleep(0.1)
+                continue
+            due = min(int((now - clock) / engine.TICK), 8)
+            if due == 8:
+                clock = now
+            else:
+                clock += due * engine.TICK
+            scored = None
+            for _ in range(due):
+                scored = engine.step(self.state, self.moves) or scored
+                if max(self.state['score']) >= engine.WINNING_SCORE:
+                    break
+                ticks += 1
+            if scored or (due and ticks % SEND_EVERY < due):
+                await self.share({'kind': 'state', 's': self.compact()})
+            if max(self.state['score']) >= engine.WINNING_SCORE:
+                winner = 1 if self.state['score'][0] > self.state['score'][1] else 2
+                return await self.finish(winner, self.state['score'], None)
+            if scored or now - saved > 10:
+                saved = now
+                self.spawn(database_sync_to_async(rooms.save_state)(self.room, self.connection, dict(self.state)))
+            await asyncio.sleep(max(0.001, clock + engine.TICK - time.monotonic()))
+
+    def compact(self):
+        return {k: v if k == 'score' else round(v, 2) for k, v in self.state.items()}
+
+    async def finish(self, winner, score, reason):
+        room = await database_sync_to_async(rooms.finish)(self.room, winner, score)
+        if room:
+            await self.share({'kind': 'ended', 'winner': room.winner, 'score': room.state['score'], 'reason': reason})
+        else:
+            await self.end()
+
+    async def result(self, winner, score, reason):
+        if self.over:
+            return
+        self.over = True
+        won = winner == self.number
+        message = 'You win!' if won else 'You lost!'
+        if won and reason == 'left':
+            message = 'You win! Your opponent left the game.'
+        elif won and reason == 'disconnected':
+            message = 'You win! Your opponent disconnected.'
+        await self.tell('game_ends', message=message, final_score=score, winner=winner)
+        await self.close()
+
+    async def end(self):
+        self.over = True
+        await self.close()
+
+    # -- events from the other player and from the browser --------------------
+    async def on_event(self, event):
+        kind = event.get('kind')
+        if self.over:
+            return
+        if kind == 'replaced':
+            if event['by'] != self.connection:
+                await self.tell('replaced', message='The game was opened in another window.')
+                if not self.playing and self.searching:
+                    await database_sync_to_async(rooms.cancel)(self.room, GameRoom.SEARCHING)
+                self.over = True
+                await self.close()
+        elif kind == 'matched':
+            if not self.playing:
+                await self.begin()
+        elif kind == 'rejected':
+            await self.tell('game_rejected', message='Your invitation was declined.')
+            await self.end()
+        elif kind == 'ended':
+            await self.result(event['winner'], event['score'], event.get('reason'))
+        elif self.playing:
+            if kind == 'state':
+                if self.number == 2:
+                    self.state = event['s']
+                await self.tell('game_state', game_state=event['s'])
+            elif kind == 'move' and event['n'] != self.number:
+                self.moves[event['n']] = event['d']
+            elif kind == 'here' and event['n'] != self.number:
+                self.heard = time.monotonic()
+                if self.away:
+                    self.away = False
+                    await self.tell('resumed')
+            elif kind == 'left' and event['n'] != self.number:
+                self.moves[event['n']] = 0
+                self.away = True
+
+    async def receive(self, text_data=None, bytes_data=None):
         try:
-            if self.user is None:
+            data = json.loads(text_data or '')
+            action = data.get('action')
+        except (ValueError, AttributeError):
+            return
+        if self.user is None or self.over:
+            return
+        if action == 'move' and self.playing:
+            direction = data.get('direction')
+            direction = {'ArrowUp': -1, 'ArrowDown': 1}.get(direction, 0) if isinstance(direction, str) else 0
+            if self.moves.get(self.number) == direction:
                 return
-            self.connected_users.remove(self.user.id)
-            print(f"Player {self.scope['user'].username} disconnected")
-
-            # Remove player from queue if present
-            player_level = await sync_to_async(lambda: self.scope['user'].DETAILS.level)()
-            if player_level in self.game_queues:
-                self.game_queues[player_level] = [
-                    p for p in self.game_queues[player_level]
-                    if p['player'].scope['user'].id != self.user.id
-                ]
-                if not self.game_queues[player_level]:
-                    del self.game_queues[player_level]
-
-            #from the invite
-            if self.room_name in self.invites:
-                if self in self.invites[self.room_name]['connections']:
-                    self.invites[self.room_name]['connections'].remove(self)
-
-            #from the game
-            if hasattr(self, 'room_name') and self.room_name in self.games:
-                    game = self.games[self.room_name]
-                    loser = self.user
-
-                    if self in  game.get('players', None):
-                        game['players'].remove(self)
-                    await self.send(text_data=json.dumps(
-                    {
-                        'type' : 'game_ends',
-                        'message' : 'You disconnected',
-                        'final_score' : game['game_state']['score']
-                    }))
-                    if game['players']:
-                        remaining_player = game['players'].pop(0)
-                        if remaining_player.player_number == 1:
-                            game['game_state']['score'] = [5, 0]
-                        else:
-                            game['game_state']['score'] = [0, 5]
-                        winner = remaining_player.user
-                        await remaining_player.send(text_data=json.dumps(
-                        {
-                            'type' : 'game_ends',
-                            'message' : 'You win! Opponent disconnected',
-                            'final_score' : game['game_state']['score'] 
-                        }))
-                        self.connected_users.remove(remaining_player.user.id)
-                        self.in_game.remove(winner.username)
-                        self.in_game.remove(loser.username)
-                        del self.games[self.room_name]
-
-                        await self.update_players_stats(winner, loser)
-                        await sync_to_async(Game.objects.create)(
-                            end_time=datetime.now(),
-                            winner=winner,
-                            loser=loser,
-                            winner_score=5,
-                            loser_score=0
-                        )
-        except Exception as e:
-            print("error in disconnected : ", str(e))
-
-    async def receive(self, text_data):
-        try:
-            data = json.loads(text_data)
-            if data['action'] == 'move':
-                if hasattr(self, 'room_name') and self.room_name in self.games:
-                    game = self.games[self.room_name]
-                    player_key = f'player{self.player_number}Y'
-                    current_pos = game['game_state'][player_key]
-                    
-                    if data['direction'] == 'ArrowUp':
-                        target_pos = max(0, current_pos - PADDLE_SPEED)
-                    elif data['direction'] == 'ArrowDown':
-                        target_pos = min(CANVAS_HEIGHT - PADDLE_HEIGHT, current_pos + PADDLE_SPEED)
-                    else:
-                        return
-                    
-                    game['game_state'][player_key] = (
-                        current_pos * (1 - MOVEMENT_SMOOTHING) + 
-                        target_pos * MOVEMENT_SMOOTHING
-                    )
-        except Exception as e:
-            print(str(e))
+            self.moves[self.number] = direction
+            if self.number == 2:
+                await self.share({'kind': 'move', 'n': 2, 'd': direction})
+        elif action == 'leave' and self.room:
+            if self.playing:
+                score = [0, 0]
+                score[2 - self.number] = engine.WINNING_SCORE
+                await self.finish(3 - self.number, score, 'left')
+            else:
+                await database_sync_to_async(rooms.cancel)(self.room, GameRoom.SEARCHING, GameRoom.INVITED)
+                await self.end()

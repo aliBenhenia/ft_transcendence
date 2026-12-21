@@ -6,7 +6,7 @@ from friends.models import FRIENDS, BLOCKER
 def get_friends_list(client):
     is_friends = FRIENDS.objects.filter(Q(friends=client) | Q(account=client))
     if not is_friends:
-        return None
+        return {'friends' : [], 'total' : 0}
     data = []
     total = 0
     for friend in is_friends:

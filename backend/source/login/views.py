@@ -1,37 +1,36 @@
-import urllib.parse, json, requests
-from register.models import Register
-# from server.settings import OAUTH2_CONFIG
-from .cases import ERROR_MSG, SUCCESS_MSG
-from rest_framework.response import Response
-from rest_framework.decorators import api_view
-from rest_framework_simplejwt.views import TokenObtainPairView
-from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
-from .tools import AccountLookup, generate_token, on_ready, ConnectToApplication, generate_code, send_email
 from django.contrib.auth import authenticate
+from django.core import signing
+from rest_framework.response import Response
+from rest_framework.views import APIView
+from rest_framework_simplejwt.tokens import RefreshToken
 
-class TokenOnLoginPairView(TokenObtainPairView):
-    def post(self, request, *args, **kwargs):
-        try:
-            email = request.data.get('email')
-            password = request.data.get('password')
-            if not email:
-                return Response({'error': ERROR_MSG[1]}, status=400)
-            if not password:
-                return Response({'error': ERROR_MSG[2]}, status=400)
-            try:
-                token_serializer = TokenObtainPairSerializer(data={'email': email, 'password': password})
-                if token_serializer.is_valid(raise_exception=True):
-                    user = token_serializer.user
-                    if user.SECURE.activate:
-                        code  = generate_code()
-                        user.SECURE.code = code
-                        user.SECURE.status = 'pending'
-                        user.SECURE.save()
-                        send_email(user.email, "2FA VERIFICATION", code)
-                        return Response({'2FA': True, 'user_id' : str(user.id)}, status=200)
-                    else:
-                        return Response(token_serializer.validated_data, status=200)
-            except:
-                return Response({'error': ERROR_MSG[4]}, status=404)
-        except:
-            return Response({'error' : 'Invalid format'}, status=400)
+from security.access import SALT
+from security.tools import AuthThrottle
+from server.settings import EMAIL_ENABLED
+from .cases import ERROR_MSG
+from .tools import send_email
+
+
+class TokenOnLoginPairView(APIView):
+    authentication_classes = []
+    throttle_classes = [AuthThrottle]
+
+    def post(self, request):
+        data = request.data if hasattr(request.data, 'get') else {}
+        email, password = data.get('email'), data.get('password')
+        if not isinstance(email, str) or not email.strip():
+            return Response({'error': ERROR_MSG[1]}, status=400)
+        if not isinstance(password, str) or not password:
+            return Response({'error': ERROR_MSG[2]}, status=400)
+        user = authenticate(request, email=email.strip().lower(), password=password)
+        if user is None:
+            return Response({'error': ERROR_MSG[4]}, status=401)
+        if user.SECURE.activate:
+            code = user.SECURE.new_code()
+            sent = EMAIL_ENABLED and send_email(
+                user.email, 'Your login code', f'Your code is {code}. It works for ten minutes.')
+            if not sent:
+                return Response({'error': 'The login code could not be emailed. Please try again later.'}, status=503)
+            return Response({'2FA': True, 'user_id': signing.dumps(user.id, salt=SALT)}, status=200)
+        refresh = RefreshToken.for_user(user)
+        return Response({'access': str(refresh.access_token), 'refresh': str(refresh)}, status=200)

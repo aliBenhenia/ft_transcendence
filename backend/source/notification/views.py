@@ -9,7 +9,7 @@ from rest_framework.decorators import api_view, permission_classes
 def notification_view(request):
     account = request.user
     
-    Notifications = account.recive_notifications.all()
+    Notifications = account.recive_notifications.select_related('sender')[:100]
     if not Notifications:
         return Response({'vide' : True, 'message': 'No notifications at the current time.'}, status=200)
     data = []
@@ -35,8 +35,7 @@ def notification_mark(request):
     Notifications = account.recive_notifications.all()
     if not Notifications:
         return Response({'vide' : True, 'message': 'No notifications at the current time !'}, status=200)
-    for n in Notifications:
-        n.mark_as_read()
+    Notifications.filter(mark=False).update(mark=True)
     return Response({'message' : 'all notifications has marked as read .'}, status=200)
 
 # "message": "all notifications has marked as read"
@@ -49,8 +48,7 @@ def notification_delete(request):
     Notifications = account.recive_notifications.all()
     if not Notifications:
         return Response({'vide' : True, 'message': 'No notifications at the current time !'}, status=200)
-    for n in Notifications:
-        n.delete()
+    Notifications.delete()
     return Response({'message' : 'all notifications has been deleted !'}, status=200)
     
 

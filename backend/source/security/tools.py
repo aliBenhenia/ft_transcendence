@@ -1,10 +1,11 @@
-from register.models import Register
+from rest_framework.throttling import AnonRateThrottle
+
+
+class AuthThrottle(AnonRateThrottle):
+    scope = 'auth'
+
 
 def AccountLookup(account):
-    try:
-        return (Register.objects.get(username=account), True)
-    except:
-        try:
-            return (Register.objects.get(email=account), True)
-        except:
-            return (None, False)
+    from register.models import Register
+    found = Register.objects.filter(username=account).first() if isinstance(account, str) else None
+    return found, found is not None
