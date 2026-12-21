@@ -47,7 +47,7 @@ export default function SendResetLink({ email }: SendResetLinkProps) {
         className={`w-full py-2 mt-3 px-4 rounded-md text-white font-semibold transition-colors ${
             loading
             ? 'bg-blue-400 cursor-not-allowed'
-            : 'bg-blue-600 hover:bg-blue-700'
+            : 'bg-violet-600 hover:bg-violet-700'
         }`}
         >
         {loading ? 'Sending...' : 'Send Reset Link'}

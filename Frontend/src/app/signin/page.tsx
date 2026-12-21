@@ -3,7 +3,7 @@
 import { useRef, useState, ChangeEvent,useEffect } from "react";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 import Link from "next/link";
-import styles from "./signin.module.css";
+import { AuthShell, brand } from "@/components/brand";
 import { useRouter } from "next/navigation";
 import { message } from "antd";
 import axios from "axios";
@@ -152,82 +152,72 @@ export default function SignIn() {
   };
   return (
     <>
-      {
-
-        !isLogged ? null: ( <div className="flex flex-col">
-        <div className={`${styles.singin} min-h-screen flex items-center justify-center w-full`}>
-          <div className="bg-cover bg-center absolute top-0 left-0 w-full h-full opacity-50"></div>
-          <div className={`${styles.box} relative p-8 rounded-lg shadow-lg`}>
-            <h2 className="text-2xl font-semibold text-white text-center mb-6">Sign In</h2>
-            {oauth42 && <><div className="flex flex-col space-y-4 mb-6">
-                <button 
-                onClick={handleLogin}
-                className="w-full bg-[#3E3C49] text-white p-4 rounded-lg shadow-lg flex items-center justify-center space-x-3 hover:bg-[#5A575F] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#3E3C49] transition duration-300 ease-in-out">
-                  <Image src={logoOAuth} alt="42 logo" width={24} height={24} />
-                  <span className="text-lg font-semibold">Sign in with 42</span>
-                </button>
-              </div>
-
-            <div className="my-6 flex items-center">
-              <div className="flex-grow border-t border-gray-600"></div>
-              <span className="mx-4 text-gray-400">Or sign in with email</span>
-              <div className="flex-grow border-t border-gray-600"></div>
-            </div></>}
-            <form className="space-y-6" onSubmit={handleSubmit}>
-              <div>
-                <input
-                  ref={inputEmail}
-                  type="email"
-                  name="email"
-                  autoComplete="email"
-                  placeholder="Email"
-                  className="w-full bg-[#D9D9D9] p-2 rounded text-black outline-none"
-                  value={data.email}
-                  onChange={handleInputChange}
-                />
-                {error.email && <p className="text-red-500">{error.email}</p>}
-              </div>
-              <div className="relative ">
-                <input
-                  autoComplete="current-password"
-                  ref={inputPassword}
-                  type={hidePass ? "password" : "text"}
-                  name="password"
-                  placeholder="Password"
-                  className={`w-full bg-[#D9D9D9] p-2 rounded text-black ${passErr ? "border-red-500" : "border-gray-300"} outline-none`}
-                  value={data.password}
-                  onChange={handleInputChange}
-                />
-                <span
-                  className="absolute top-1/2 right-2 transform -translate-y-1/2 cursor-pointer"
-                  onClick={() => setHidePass(!hidePass)}
-                >
-                  {!hidePass ? <FaEye /> : <FaEyeSlash />}
-                </span>
-              </div>
-                {error.password && !passErr && <p className="text-red-500">{error.password}</p>}
-              <div className="flex justify-between items-center">
-                <Link className="text-gray-400 hover:underline" href="/request-password-reset">
-                  Forgot password?
-                </Link>
-              </div>
-              <button
-                type="submit"
-                className={`w-full bg-[#3E3C49] text-white p-2 rounded mt-4 ${loading ? "opacity-50 cursor-not-allowed" : ""}`}
-                disabled={loading} // Disable button while loading
-              >
-                {loading ? "Signing In..." : "Sign In"} {/* Show loading state text */}
+      {!isLogged ? null : (
+        <AuthShell
+          title="Welcome back"
+          subtitle="Sign in to play, chat and climb the levels"
+          footer={<>Don&apos;t have an account? <Link className={brand.link} href="/signup">Create one</Link></>}
+        >
+          {oauth42 && (
+            <>
+              <button onClick={handleLogin} className={brand.secondary}>
+                <Image src={logoOAuth} alt="42 logo" width={24} height={24} />
+                <span className="text-lg font-semibold">Sign in with 42</span>
               </button>
-            </form>
-            {error.general && <p className="text-red-500 text-center mt-4">{error.general}</p>}
-            <p className="text-center text-gray-400 mt-4">
-              Don&apos;t have an account? <Link href="/signup">Sign up</Link>
-            </p>
-          </div>
-        </div>
-      </div>)
-      }
-   
-  </>
+              <div className="my-6 flex items-center">
+                <div className="flex-grow border-t border-gray-600"></div>
+                <span className="mx-4 text-gray-400 text-sm">or with your email</span>
+                <div className="flex-grow border-t border-gray-600"></div>
+              </div>
+            </>
+          )}
+          <form className="space-y-4" onSubmit={handleSubmit}>
+            <div>
+              <input
+                ref={inputEmail}
+                type="email"
+                name="email"
+                autoComplete="email"
+                placeholder="Email"
+                className={brand.input}
+                value={data.email}
+                onChange={handleInputChange}
+              />
+              {error.email && <p className={brand.error}>{error.email}</p>}
+            </div>
+            <div className="relative">
+              <input
+                autoComplete="current-password"
+                ref={inputPassword}
+                type={hidePass ? "password" : "text"}
+                name="password"
+                placeholder="Password"
+                className={`${brand.input} pr-12`}
+                value={data.password}
+                onChange={handleInputChange}
+              />
+              <button
+                type="button"
+                aria-label={hidePass ? "Show password" : "Hide password"}
+                className="absolute inset-y-0 right-4 flex items-center text-gray-400 hover:text-white transition-colors"
+                onClick={() => setHidePass(!hidePass)}
+              >
+                {!hidePass ? <FaEye /> : <FaEyeSlash />}
+              </button>
+            </div>
+            {error.password && !passErr && <p className={brand.error}>{error.password}</p>}
+            <div className="flex justify-end">
+              <Link className="text-sm text-gray-400 hover:text-white" href="/request-password-reset">
+                Forgot your password?
+              </Link>
+            </div>
+            <button type="submit" className={brand.primary} disabled={loading}>
+              {loading ? "Signing in..." : "Sign in"}
+            </button>
+          </form>
+          {error.general && <p className="text-red-400 text-center mt-4">{error.general}</p>}
+        </AuthShell>
+      )}
+    </>
   );
 }

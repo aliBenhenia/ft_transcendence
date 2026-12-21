@@ -272,7 +272,7 @@ const ProfilePage = () => {
     <div className="min-h-full">
       <div className="py-6 px-3 md:py-12 md:px-6 w-full flex">
         <div className="w-full">
-          <motion.div className="relative mx-auto bg-[#00152993] rounded-2xl shadow-lg overflow-hidden">
+          <motion.div className="relative mx-auto bg-[#1a1530cc] rounded-2xl shadow-lg overflow-hidden">
             <PinContainer className="w-full object-cover" title={profileData.username} href={profileData.username}>
               <div className="w-full h-56 bg-gradient-to-r from-cyan-600 via-blue-700 to-purple-700" />
             </PinContainer>
@@ -331,7 +331,7 @@ const ProfilePage = () => {
                 </button>
                 {friendStatus === "not_friends" && (
                   <button
-                  className="flex items-center justify-center py-3 px-5 bg-blue-600 text-white text-lg font-semibold rounded-xl hover:bg-blue-700 active:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all duration-300 ease-in-out"
+                  className="flex items-center justify-center py-3 px-5 bg-violet-600 text-white text-lg font-semibold rounded-xl hover:bg-violet-700 active:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:ring-offset-2 transition-all duration-300 ease-in-out"
                   onClick={handleSendFriendRequest}
                 >
                   <FaUserPlus className="mr-2 text-xl" /> {/* Icon with margin */}
@@ -340,7 +340,7 @@ const ProfilePage = () => {
                 )}
                 {friendStatus === "invited" && (
                   <>
-                    <button onClick={handleAcceptFriendRequest} className="py-3 px-5 bg-blue-600 text-white text-lg font-semibold rounded-xl hover:bg-blue-700">
+                    <button onClick={handleAcceptFriendRequest} className="py-3 px-5 bg-violet-600 text-white text-lg font-semibold rounded-xl hover:bg-violet-700">
                       Accept Request
                     </button>
                     <button onClick={handleCancelFriendRequest} className="py-3 px-5 bg-red-600 text-white text-lg font-semibold rounded-xl hover:bg-red-700">
@@ -382,7 +382,7 @@ const ProfilePage = () => {
               </button>
                           <button
                 onClick={handleRemoveFriend}
-                className="flex items-center justify-center py-3 px-5 bg-blue-600 text-white text-lg font-semibold rounded-xl hover:bg-slate-700 active:bg-slate-800 focus:outline-none focus:ring-2  focus:ring-offset-2 transition-all duration-300 ease-in-out transform "
+                className="flex items-center justify-center py-3 px-5 bg-violet-600 text-white text-lg font-semibold rounded-xl hover:bg-slate-700 active:bg-slate-800 focus:outline-none focus:ring-2  focus:ring-offset-2 transition-all duration-300 ease-in-out transform "
               >
                 <CiCircleRemove className="mr-2 text-xl" />
                 Remove

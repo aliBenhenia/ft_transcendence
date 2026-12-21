@@ -14,7 +14,7 @@ const ProfileCard: React.FC<ProfileCardProps> = ({ avatar, first_name, last_name
 
   return (
     <motion.div
-      className="relative mx-auto bg-[#00152993] rounded-2xl shadow-lg overflow-hidden"
+      className="relative mx-auto bg-[#1a1530cc] rounded-2xl shadow-lg overflow-hidden"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
       whileHover={{boxShadow: '0px 10px 20px rgba(0, 0, 0, 0.1)' }}

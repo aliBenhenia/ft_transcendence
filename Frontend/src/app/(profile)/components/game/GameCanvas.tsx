@@ -245,7 +245,7 @@ const GameCanvas: React.FC = () => {
           <p className="text-xl font-bold text-white">Nobody else is looking for a game right now.</p>
           <p className="text-gray-300 mt-2">Invite a friend from the chat, or practise against the computer.</p>
           <div className="flex justify-center gap-3 mt-5">
-            <button onClick={() => setRound(round + 1)} className="px-6 py-2 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700">Search again</button>
+            <button onClick={() => setRound(round + 1)} className="px-6 py-2 bg-violet-600 text-white font-bold rounded-lg hover:bg-violet-700">Search again</button>
             <button onClick={() => router.push("/game")} className="px-6 py-2 bg-gray-600 text-white font-bold rounded-lg hover:bg-gray-700">Back</button>
           </div>
         </div>
@@ -266,7 +266,7 @@ const GameCanvas: React.FC = () => {
               height={HEIGHT}
               aria-label="Pong table"
               className="w-full h-auto bg-cover bg-center border-2 rounded-lg"
-              style={{ backgroundImage: `url('${background}')`, backgroundColor: "#07325F" }}
+              style={{ backgroundImage: `url('${background}')`, backgroundColor: "#2d2350" }}
             />
             {notice && (
               <div className="absolute inset-0 flex items-center justify-center bg-black/60 rounded-lg p-4">
@@ -296,7 +296,7 @@ const GameCanvas: React.FC = () => {
           </div>
           <div className="flex justify-center gap-3">
             {!invited && (
-              <button onClick={() => setRound(round + 1)} className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl">Play again</button>
+              <button onClick={() => setRound(round + 1)} className="px-6 py-3 bg-violet-600 hover:bg-violet-700 text-white font-bold rounded-xl">Play again</button>
             )}
             <button onClick={() => router.push(invited ? "/chat" : "/game")} className="px-6 py-3 bg-red-500 hover:bg-red-600 text-white font-bold rounded-xl">Leave Game</button>
           </div>

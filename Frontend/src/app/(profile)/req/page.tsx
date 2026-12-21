@@ -290,7 +290,7 @@ export default function NotificationsPage() {
                   <motion.button
                     whileHover={{ scale: 1.1 }}
                     whileTap={{ scale: 0.9 }}
-                    className="p-3 bg-blue-600 rounded-full hover:bg-blue-700 transition-colors"
+                    className="p-3 bg-violet-600 rounded-full hover:bg-violet-700 transition-colors"
                     onClick={() => handleBlockUser(friend.username)}
                   >
                     <TbLockSearch className="text-lg" />
@@ -408,7 +408,7 @@ export default function NotificationsPage() {
               <motion.div
                 animate={{ rotate: 360 }}
                 transition={{ duration: 2, repeat: Infinity, ease: 'linear' }}
-                className="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full"
+                className="w-12 h-12 border-4 border-violet-500 border-t-transparent rounded-full"
               />
             </div>
           ) : (

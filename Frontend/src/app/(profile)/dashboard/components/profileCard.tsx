@@ -87,7 +87,7 @@ const ProfileCard = () => {
   }, []);
 
   return (
-    <div className="bg-[#00152993] mt-5 rounded-2xl shadow-2xl w-full p-6 sm:p-8">
+    <div className="bg-[#1a1530cc] mt-5 rounded-2xl shadow-2xl w-full p-6 sm:p-8">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between">
         <motion.div
           whileHover={{ scale: 1.1 }}
@@ -97,7 +97,7 @@ const ProfileCard = () => {
           <img
             src={profileState.picture}
             alt="Avatar"
-            className="rounded-full border-4 border-white hover:border-blue-500 transition duration-500 ease-in-out"
+            className="rounded-full border-4 border-white hover:border-violet-500 transition duration-500 ease-in-out"
             style={{ width: '100px', height: '100px', objectFit: 'cover' }}
           />
         </motion.div>
@@ -141,21 +141,21 @@ const ProfileCard = () => {
         <motion.button
           whileHover={{ scale: 1.1 }}
           onClick={() => router.push('/chat')}
-          className="bg-[#07325F] text-white font-semibold py-2 px-6 rounded-2xl shadow hover:bg-[#0d0e0f] transition ease-in-out duration-300"
+          className="bg-[#2d2350] text-white font-semibold py-2 px-6 rounded-2xl shadow hover:bg-[#0d0e0f] transition ease-in-out duration-300"
         >
           Chat now
         </motion.button>
         <motion.button
           whileHover={{ scale: 1.1 }}
           onClick={() => router.push('/setting')}
-          className="bg-[#07325F] text-white font-semibold py-2 px-6 rounded-2xl shadow hover:bg-[#0d0e0f] transition ease-in-out duration-300"
+          className="bg-[#2d2350] text-white font-semibold py-2 px-6 rounded-2xl shadow hover:bg-[#0d0e0f] transition ease-in-out duration-300"
         >
           Settings
         </motion.button>
         <motion.button
           whileHover={{ scale: 1.1 }}
           onClick={toggleTwoFactor}
-          className="bg-[#07325F] text-white font-semibold py-2 px-6 rounded-2xl shadow hover:bg-[#0d0e0f] transition ease-in-out duration-300"
+          className="bg-[#2d2350] text-white font-semibold py-2 px-6 rounded-2xl shadow hover:bg-[#0d0e0f] transition ease-in-out duration-300"
         >
           {loading ? 'Loading...' : twoFactorEnabled === null ? 'Loading...' : twoFactorEnabled ? 'Deactivate 2FA' : 'Activate 2FA'}
         </motion.button>

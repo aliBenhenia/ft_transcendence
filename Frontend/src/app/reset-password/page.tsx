@@ -1,4 +1,6 @@
 "use client";
+import { AuthShell, brand } from "@/components/brand";
+import Link from "next/link";
 
 import { useState, useEffect, Suspense } from "react";
 import axios from "axios";
@@ -73,47 +75,35 @@ const ResetPassword = () => {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-blue-900 to-gray-800 text-white">
-      <div className="w-full max-w-lg p-8 space-y-6 bg-gray-900 rounded-xl shadow-2xl">
-        <h2 className="text-3xl font-semibold text-center">Reset Your Password</h2>
-
-        {/* Password Input */}
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {/* New Password Input */}
-          <div className="flex items-center bg-gray-800 rounded-2xl p-4">
-            <input
-              type="password"
-              placeholder="Enter New Password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="bg-transparent w-full text-white outline-none placeholder-gray-400"
-              required
-            />
-          </div>
-
-          {/* Confirm Password Input */}
-          <div className="flex items-center bg-gray-800 rounded-2xl p-4">
-            <input
-              type="password"
-              placeholder="Confirm New Password"
-              value={repassword}
-              onChange={(e) => setRepassword(e.target.value)}
-              className="bg-transparent w-full text-white outline-none placeholder-gray-400"
-              required
-            />
-          </div>
-
-          {/* Reset Password Button */}
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-2xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50"
-          >
-            {loading ? "Resetting..." : "Reset Password"}
-          </button>
-        </form>
-      </div>
-    </div>
+    <AuthShell
+      title="Choose a new password"
+      subtitle="Use at least 8 characters"
+      footer={<Link className={brand.link} href="/signin">Back to sign in</Link>}
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <input
+          type="password"
+          autoComplete="new-password"
+          placeholder="New password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          className={brand.input}
+          required
+        />
+        <input
+          type="password"
+          autoComplete="new-password"
+          placeholder="Confirm new password"
+          value={repassword}
+          onChange={(e) => setRepassword(e.target.value)}
+          className={brand.input}
+          required
+        />
+        <button type="submit" disabled={loading} className={brand.primary}>
+          {loading ? "Saving..." : "Save new password"}
+        </button>
+      </form>
+    </AuthShell>
   );
 };
 

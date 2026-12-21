@@ -2,7 +2,7 @@
 {
     color: #fff;
     height: 100vh;
-    background-image: linear-gradient(to top, #001529 0%, #07325F 100%);
+    background-image: linear-gradient(to top, #120e24 0%, #2d2350 100%);
     line-height: 11px;
 }
 #logo{
@@ -14,18 +14,18 @@ button
 }
 #feat
 {
-    background-color: #04578b34;
+    background-color: #8b5cf634;
 }
 .box1
 {
-    background-color: #04578B;
+    background-color: #7c3aed;
     font-weight: bold;
-    color: #04578B;
+    color: #7c3aed;
 }
 
 #signup
 {
-    background-color: #04578B;
+    background-color: #7c3aed;
     padding: 10px;
     border: 1px solid;
     width: 150px;
@@ -35,7 +35,7 @@ button
 
 .login
 {
-    background-color: #04578B;
+    background-color: #7c3aed;
     border: 1px solid;
     padding: 15px;
     width: 100px;

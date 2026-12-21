@@ -221,7 +221,7 @@ const Ai = () => {
             className="w-full h-auto bg-cover bg-center border-2 border-white rounded-lg"
             style={{
               backgroundImage: `url('${backgroundImage}')`,
-              backgroundColor: '#07325F',
+              backgroundColor: '#2d2350',
             }}
           ></canvas>
         </div>

@@ -17,12 +17,12 @@ interface LayoutProps {
 const Layout: React.FC<LayoutProps> = ({ children }) => {
   useWebSocket();
   return (
-    <div className="flex h-[100dvh] overflow-hidden bg-[#001529]">
+    <div className="flex h-[100dvh] overflow-hidden bg-[#120e24]">
         <ProtectedRoute>
         <GameNotification />
         <Nav />
         <div className="flex-1 min-w-0 flex flex-col">
-          <header className="flex items-center justify-between bg-[#001529] shadow-lg text-white p-4 border-gray-200">
+          <header className="flex items-center justify-between bg-[#120e24] shadow-lg text-white p-4 border-gray-200">
             <div className="relative w-[210px] sm:w-[250px] mx-auto">
               <FriendSearch />
             </div>

@@ -79,7 +79,7 @@ const LastMatchesCard = ({ userId }:LastMatchesCardProps) => {
 
   if (loading) {
     return (
-      <div className="relative bg-[#00152993] rounded-2xl shadow-lg overflow-hidden mt-5 w-full p-6">
+      <div className="relative bg-[#1a1530cc] rounded-2xl shadow-lg overflow-hidden mt-5 w-full p-6">
         <h2 className="text-2xl font-semibold text-white">Loading...</h2>
       </div>
     );
@@ -87,16 +87,16 @@ const LastMatchesCard = ({ userId }:LastMatchesCardProps) => {
 
   if (matches.length === 0) {
     return (
-      <div className="relative bg-[#00152993] rounded-2xl shadow-lg overflow-hidden mt-5 w-full p-6">
+      <div className="relative bg-[#1a1530cc] rounded-2xl shadow-lg overflow-hidden mt-5 w-full p-6">
         <h2 className="text-2xl font-semibold text-white">No Matches Found</h2>
       </div>
     );
   }
 
   return (
-    <div className="relative bg-[#00152993] rounded-2xl shadow-lg overflow-hidden mt-5 w-full">
+    <div className="relative bg-[#1a1530cc] rounded-2xl shadow-lg overflow-hidden mt-5 w-full">
       {/* Fixed Header */}
-      <div className="sticky top-0 bg-[#00152993] p-6 w-full z-10">
+      <div className="sticky top-0 bg-[#1a1530cc] p-6 w-full z-10">
         <h2 className="text-2xl font-semibold text-white">Last Matches</h2>
       </div>
 
@@ -107,7 +107,7 @@ const LastMatchesCard = ({ userId }:LastMatchesCardProps) => {
             <motion.div
               key={index}
               className={`relative p-4 pt-6 rounded-2xl shadow-md flex flex-col md:flex-row items-center justify-between space-y-4 md:space-y-0 md:space-x-4 transition-all duration-300 ease-in-out transform hover:bg-opacity-90 ${
-                match.result === "Win" ? "bg-[#07325F] border-l-4 border-green-500" : "bg-[#07325F] border-l-4 border-red-500"
+                match.result === "Win" ? "bg-[#2d2350] border-l-4 border-green-500" : "bg-[#2d2350] border-l-4 border-red-500"
               }`}
             >
               {/* Date */}

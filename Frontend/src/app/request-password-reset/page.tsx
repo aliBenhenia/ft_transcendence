@@ -1,4 +1,6 @@
 "use client";
+import { AuthShell, brand } from "@/components/brand";
+import Link from "next/link";
 
 import { useState, useEffect } from "react";
 import axios from "axios";
@@ -56,39 +58,32 @@ const ResetPassword = () => {
 
   // Render steps with animations
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-blue-900 to-gray-800 text-white">
-      <motion.div
-        className="w-full max-w-lg p-8 space-y-6 bg-gray-900 rounded-xl shadow-2xl"
-        initial={{ opacity: 0, y: 50 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
+    <AuthShell
+      title="Forgot your password?"
+      subtitle="Enter your email and we'll send you a link to choose a new one"
+      icon={<SendOutlined style={{ fontSize: 28 }} />}
+      footer={<>Remembered it? <Link className={brand.link} href="/signin">Back to sign in</Link></>}
+    >
+      <form
+        className="space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          locateAccount();
+        }}
       >
-        <h2 className="text-3xl font-semibold text-center">Reset Your Password</h2>
-
-   
-          <div className="space-y-4">
-      <div className="flex items-center bg-gray-800 rounded-2xl p-4">
-          <UserOutlined className="text-gray-400 mr-3" />
-          <input
-            type="text"
-            placeholder="Enter Email"
-            value={account}
-            onChange={(e) => setAccount(e.target.value)}  // Corrected here
-            className="bg-transparent w-full text-white outline-none"
-          />
-        </div>
-            <Button
-              type="primary"
-              icon={<SendOutlined />}
-              loading={locateLoading}
-              onClick={locateAccount}
-              className="w-full"
-            >
-              Send reset link
-            </Button>
-          </div>
-      </motion.div>
-    </div>
+        <input
+          type="email"
+          autoComplete="email"
+          placeholder="Email"
+          value={account}
+          onChange={(e) => setAccount(e.target.value)}
+          className={brand.input}
+        />
+        <button type="submit" className={brand.primary} disabled={locateLoading}>
+          {locateLoading ? "Sending..." : "Send reset link"}
+        </button>
+      </form>
+    </AuthShell>
   );
 };
 

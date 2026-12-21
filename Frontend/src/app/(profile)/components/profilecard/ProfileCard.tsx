@@ -18,7 +18,7 @@ const friendsList = Array.from({ length: 30 }, (_, index) => {
 });
 
 const ProfileCard = () => (
-  <div className="relative bg-[#00152993]   rounded-lg shadow-lg overflow-hidden w-full mx-auto"
+  <div className="relative bg-[#1a1530cc]   rounded-lg shadow-lg overflow-hidden w-full mx-auto"
     style={{ height: '400px' }}
   >
     <div className="absolute inset-0 bg-gradient-to-r from-blue-800 to-blue-500 h-32"></div>
@@ -52,7 +52,7 @@ const ProfileCard = () => (
           <Level percent={60} />
           </div>
       </div>
-      <button className="absolute top-4 right-4 bg-white text-blue-700 font-semibold py-1 px-4 rounded-full shadow-md hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-700 focus:ring-opacity-50">
+      <button className="absolute top-4 right-4 bg-white text-blue-700 font-semibold py-1 px-4 rounded-full shadow-md hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-violet-700 focus:ring-opacity-50">
         Edit
       </button>
     </div>
@@ -61,7 +61,7 @@ const ProfileCard = () => (
 
 
 const AchievementsCard = () => (
-  <div className=" bg-[#00152993] p-6 rounded-lg shadow-lg overflow-hidden w-full mx-auto"
+  <div className=" bg-[#1a1530cc] p-6 rounded-lg shadow-lg overflow-hidden w-full mx-auto"
   style={{ height: '300px' }}
   >
     <h3 className="text-2xl font-bold mb-4 text-white">Achievements</h3>
@@ -80,7 +80,7 @@ const AchievementsCard = () => (
 );
 
 const FriendsListCard = () => (
-  <div className="bg-[#00152993] p-6 rounded-lg shadow-lg overflow-hidden w-full mx-auto"
+  <div className="bg-[#1a1530cc] p-6 rounded-lg shadow-lg overflow-hidden w-full mx-auto"
     style={{ height: '300px' }}
   >
     <h3 className="text-2xl font-bold mb-4 text-white">Friends List</h3>
@@ -96,7 +96,7 @@ const FriendsListCard = () => (
             src={item.avatar}
             alt={`Friend ${index + 1}`}
           />
-          {/* <span className="absolute -inset-1 flex items-center justify-center text-lg text-white bg-blue-600 opacity-0 group-hover:opacity-100 bg-opacity-80 rounded-full p-2 transition-opacity duration-300 translate-y-4 group-hover:translate-y-0 transform group-hover:scale-105">
+          {/* <span className="absolute -inset-1 flex items-center justify-center text-lg text-white bg-violet-600 opacity-0 group-hover:opacity-100 bg-opacity-80 rounded-full p-2 transition-opacity duration-300 translate-y-4 group-hover:translate-y-0 transform group-hover:scale-105">
             {item.username}
           </span> */}
         </div>

@@ -31,11 +31,11 @@ const matches = [
 const LastMatchesCard = () => {
   return (
     <div
-      className="bg-[#00152993] rounded-2xl shadow-lg overflow-hidden mt-5 w-full relative"
+      className="bg-[#1a1530cc] rounded-2xl shadow-lg overflow-hidden mt-5 w-full relative"
       style={{ height: "auto" }}
     >
       {/* Fixed Header */}
-      <div className="bg-[#00152993] p-6 w-full">
+      <div className="bg-[#1a1530cc] p-6 w-full">
         <h2 className="text-2xl font-semibold text-white">Last Matches</h2>
       </div>
 
@@ -45,7 +45,7 @@ const LastMatchesCard = () => {
             <div
               key={index}
               className={`p-4 rounded-2xl shadow-md flex flex-col md:flex-row items-center justify-between space-y-4 md:space-y-0 md:space-x-4 transition-transform duration-300 ease-in-out transform hover:scale-90 hover:bg-opacity-90 ${
-                match.result === 'Win' ? 'bg-[#07325F] border-l-4 border-green-500' : 'bg-[#07325F] border-l-4 border-red-500'
+                match.result === 'Win' ? 'bg-[#2d2350] border-l-4 border-green-500' : 'bg-[#2d2350] border-l-4 border-red-500'
               }`}
             >
               {/* Match Date */}

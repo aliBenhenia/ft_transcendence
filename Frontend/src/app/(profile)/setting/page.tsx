@@ -150,7 +150,7 @@ export default function Settings() {
                   whileTap={{ scale: 0.95 }}
                   className="relative group"
                 >
-                  <div className="relative w-32 h-32 rounded-full overflow-hidden border-4 border-gray-600 group-hover:border-blue-500 transition-colors">
+                  <div className="relative w-32 h-32 rounded-full overflow-hidden border-4 border-gray-600 group-hover:border-violet-500 transition-colors">
                     <img
                       src={previewUrl || profileState.picture }
                       alt="Profile"
@@ -196,7 +196,7 @@ export default function Settings() {
                       value={username}
                       onChange={(e) => setUsername(e.target.value)}
                       placeholder={profileState.username}
-                      className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 "
+                      className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-violet-500 "
                     />
                   </div>
                   <div className="space-y-2">
@@ -207,7 +207,7 @@ export default function Settings() {
                       value={email}
                       placeholder={profileState.email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 "
+                      className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-violet-500 "
                     />
                   </div>
                   <div className="space-y-2">
@@ -218,7 +218,7 @@ export default function Settings() {
                       value={firstName}
                       onChange={(e) => setFirstName(e.target.value)}
                       placeholder="Enter your first name"
-                      className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors placeholder:text-gray-500"
+                      className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-violet-500 transition-colors placeholder:text-gray-500"
                     />
                   </div>
                   <div className="space-y-2">
@@ -229,7 +229,7 @@ export default function Settings() {
                       value={lastName}
                       onChange={(e) => setLastName(e.target.value)}
                       placeholder="Enter your last name"
-                      className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors placeholder:text-gray-500"
+                      className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-violet-500 transition-colors placeholder:text-gray-500"
                     />
                   </div>
                 </div>
@@ -249,7 +249,7 @@ export default function Settings() {
                       value={oldPassword}
                       onChange={(e) => setOldPassword(e.target.value)}
                       placeholder="Enter your current password"
-                      className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors placeholder:text-gray-500"
+                      className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-violet-500 transition-colors placeholder:text-gray-500"
                     />
                   </div>
                   <div className="space-y-2">
@@ -260,7 +260,7 @@ export default function Settings() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Enter your new password"
-                      className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors placeholder:text-gray-500"
+                      className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-violet-500 transition-colors placeholder:text-gray-500"
                     />
                   </div>
                   <div className="space-y-2">
@@ -271,7 +271,7 @@ export default function Settings() {
                       value={rePassword}
                       onChange={(e) => setRePassword(e.target.value)}
                       placeholder="Confirm your new password"
-                      className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors placeholder:text-gray-500"
+                      className="w-full px-4 py-2 bg-gray-700 text-white rounded-lg border border-gray-600 focus:outline-none focus:ring-2 focus:ring-violet-500 transition-colors placeholder:text-gray-500"
                     />
                   </div>
                 </div>
@@ -312,7 +312,7 @@ export default function Settings() {
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full px-6 py-3 text-white bg-blue-600 rounded-lg font-medium hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-gray-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
+                  className="w-full px-6 py-3 text-white bg-violet-600 rounded-lg font-medium hover:bg-violet-700 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:ring-offset-2 focus:ring-offset-gray-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
                 >
                   {isLoading ? (
                     <div className="flex items-center justify-center">

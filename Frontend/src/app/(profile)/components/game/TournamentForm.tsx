@@ -104,7 +104,7 @@ const RegistrationForm: React.FC = () => {
   };
 
   return (
-    <div className="max-w-4xl mx-auto p-6 bg-[#06294a] rounded-lg shadow-lg">
+    <div className="max-w-4xl mx-auto p-6 bg-[#221a3f] rounded-lg shadow-lg">
       {!registeredPlayers ? (
         <form onSubmit={handleSubmit} className="space-y-6">
           <h2 className="text-2xl font-bold text-gray-100 text-center">Register Players</h2>
@@ -117,7 +117,7 @@ const RegistrationForm: React.FC = () => {
                 type="text"
                 value={player.alias}
                 onChange={(e) => handleAliasChange(index, e.target.value)}
-                className="w-full p-3 text-gray-900 rounded-lg border border-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full p-3 text-gray-900 rounded-lg border border-gray-400 focus:outline-none focus:ring-2 focus:ring-violet-500"
                 placeholder={`Enter alias for Player ${index + 1}`}
               />
               <div className="flex items-center space-x-4">
@@ -135,7 +135,7 @@ const RegistrationForm: React.FC = () => {
                       src={avatar}
                       alt="avatar"
                       className={`w-12 h-12 rounded-full border-4 transition ${player.avatar === avatar
-                          ? 'border-blue-500 scale-105'
+                          ? 'border-violet-500 scale-105'
                           : 'border-gray-500'
                         }`}
                     />
@@ -146,7 +146,7 @@ const RegistrationForm: React.FC = () => {
           ))}
           <button
             type="submit"
-            className="w-full py-3 bg-blue-600 text-white text-lg font-semibold rounded-lg hover:bg-blue-500 transition"
+            className="w-full py-3 bg-violet-600 text-white text-lg font-semibold rounded-lg hover:bg-violet-500 transition"
           >
             Create Tournament
           </button>
@@ -159,7 +159,7 @@ const RegistrationForm: React.FC = () => {
           <button
             onClick={handleStartTournament}
             className={`w-full py-3 text-white text-lg font-semibold rounded-lg transition ${matches && matches.length > 0
-                ? 'bg-blue-600 hover:bg-blue-500'
+                ? 'bg-violet-600 hover:bg-violet-500'
                 : 'bg-gray-400 cursor-not-allowed'
               }`}
             disabled={!matches || matches.length === 0}

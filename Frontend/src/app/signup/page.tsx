@@ -10,6 +10,7 @@ import logoOAuth from "../assets/42_logo.png";
 import Image from "next/image";
 import Link from 'next/link';
 import { motion } from 'framer-motion';
+import { BrandMark } from "@/components/brand";
 
 interface ErrorProps {
   [key: string]: string;
@@ -152,7 +153,10 @@ export default function CreateAccount() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center w-full">
-      <div className="lg:w-[50%] w-full flex items-center justify-center p-4">
+      <div className="w-full flex flex-col items-center justify-center p-4">
+        <div className="text-center mb-6">
+          <BrandMark />
+        </div>
         <motion.div 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}

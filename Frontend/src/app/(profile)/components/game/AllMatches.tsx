@@ -12,7 +12,7 @@ interface AllMatchesProps {
 }
 
 const AllMatches: React.FC<AllMatchesProps> = ({ matches }) => (
-  <div className="max-w-3xl mx-auto p-6 bg-[#06294a] rounded-lg shadow-2xl mt-5">
+  <div className="max-w-3xl mx-auto p-6 bg-[#221a3f] rounded-lg shadow-2xl mt-5">
     <h2 className="text-2xl text-gray-100 font-extrabold text-center mb-6">
       All Matches to be played
     </h2>

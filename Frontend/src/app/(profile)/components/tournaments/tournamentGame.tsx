@@ -282,7 +282,7 @@ export default function OneVone() {
                         className="w-full h-auto bg-cover bg-center border-2 border-white rounded-lg"
                         style={{
                             backgroundImage: `url('${backgroundImage}')`,
-                            backgroundColor: '#07325F',
+                            backgroundColor: '#2d2350',
                         }}
                     ></canvas>
                     {/* Game Controls */}
@@ -307,7 +307,7 @@ export default function OneVone() {
                     </h1>
                     <button
                         onClick={endTournament}
-                        className="px-4 py-2 sm:px-6 sm:py-3 bg-blue-500 text-white font-bold rounded-lg hover:bg-blue-700 transition duration-300"
+                        className="px-4 py-2 sm:px-6 sm:py-3 bg-violet-500 text-white font-bold rounded-lg hover:bg-violet-700 transition duration-300"
                     >
                         Create New Tournament
                     </button>

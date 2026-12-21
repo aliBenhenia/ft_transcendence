@@ -1,4 +1,5 @@
 "use client";
+import { AuthShell, brand } from "@/components/brand";
 
 import { useState } from 'react';
 import axios from 'axios';
@@ -34,26 +35,32 @@ const TwoFactorAuth = () => {
     };
 
     return (
-        <div className="flex flex-col items-center justify-center h-screen bg-[#001529]">
-            <h1 className="text-3xl font-bold text-white mb-6">Two-Factor Authentication</h1>
-            <p className="text-gray-300 mb-4">Enter the 6-digit code we emailed you.</p>
-            <input 
-                type="text" 
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                value={code} 
-                onChange={(e) => setCode(e.target.value)} 
-                placeholder="Enter 2FA Code" 
-                className="p-3 border border-gray-600 rounded-lg mb-4 bg-[#0d0e0f] text-white"
-            />
-            <button 
-                onClick={verify2FACode} 
-                className="p-3 bg-[#07325F] text-white rounded-lg shadow hover:bg-[#0d0e0f] transition duration-300"
-                disabled={loading}
+        <AuthShell
+            title="Check your email"
+            subtitle="Enter the 6-digit code we just sent you"
+            footer={<a className={brand.link} href="/signin">Use another account</a>}
+        >
+            <form
+                className="space-y-4"
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    verify2FACode();
+                }}
             >
-                Verify Code
-            </button>
-        </div>
+                <input
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    value={code}
+                    onChange={(e) => setCode(e.target.value)}
+                    placeholder="123456"
+                    className={`${brand.input} text-center text-2xl tracking-[0.5em]`}
+                />
+                <button type="submit" className={brand.primary} disabled={loading}>
+                    {loading ? "Checking..." : "Verify code"}
+                </button>
+            </form>
+        </AuthShell>
     );
 };
 
