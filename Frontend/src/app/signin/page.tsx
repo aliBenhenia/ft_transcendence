@@ -155,7 +155,7 @@ export default function SignIn() {
       {!isLogged ? null : (
         <AuthShell
           title="Welcome back"
-          subtitle="Sign in to play, chat and climb the levels"
+          subtitle="Sign in and pick a match."
           footer={<>Don&apos;t have an account? <Link className={brand.link} href="/signup">Create one</Link></>}
         >
           {oauth42 && (

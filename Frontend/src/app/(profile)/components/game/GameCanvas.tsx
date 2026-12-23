@@ -266,7 +266,7 @@ const GameCanvas: React.FC = () => {
               height={HEIGHT}
               aria-label="Pong table"
               className="w-full h-auto bg-cover bg-center border-2 rounded-lg"
-              style={{ backgroundImage: `url('${background}')`, backgroundColor: "#2d2350" }}
+              style={{ backgroundImage: `url('${background}')`, backgroundColor: "#1d2026" }}
             />
             {notice && (
               <div className="absolute inset-0 flex items-center justify-center bg-black/60 rounded-lg p-4">

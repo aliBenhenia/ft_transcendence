@@ -10,7 +10,7 @@ import logoOAuth from "../assets/42_logo.png";
 import Image from "next/image";
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { BrandMark } from "@/components/brand";
+import { AuthShell, brand } from "@/components/brand";
 
 interface ErrorProps {
   [key: string]: string;
@@ -152,42 +152,16 @@ export default function CreateAccount() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center w-full">
-      <div className="w-full flex flex-col items-center justify-center p-4">
-        <div className="text-center mb-6">
-          <BrandMark />
-        </div>
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="w-full max-w-md p-8 bg-gradient-to-br from-slate-800/50 to-slate-900/50 rounded-2xl backdrop-blur-sm border border-white/10 shadow-2xl"
-        >
-          <div className="text-center mb-8">
-            <motion.div 
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              transition={{ delay: 0.2, type: "spring" }}
-              className="w-16 h-16 bg-gradient-to-r from-cyan-500 to-purple-500 rounded-full flex items-center justify-center mx-auto mb-4"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-white" viewBox="0 0 20 20" fill="currentColor">
-                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-11a1 1 0 10-2 0v2H7a1 1 0 100 2h2v2a1 1 0 102 0v-2h2a1 1 0 100-2h-2V7z" clipRule="evenodd" />
-              </svg>
-            </motion.div>
-            <h2 className="text-3xl font-bold text-white mb-2">Join PongPlay</h2>
-            <p className="text-gray-300">Create your account to start playing</p>
-          </div>
-
+    <AuthShell
+      title="Create your account"
+      subtitle="Free. Takes a minute."
+      footer={<>Already have an account? <Link href="/signin" className={brand.link}>Sign in</Link></>}
+    >
           {oauth42 && <><div className="flex flex-col space-y-4 mb-6">
-            <motion.button 
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              onClick={handleRegisterRemote}
-              className="w-full bg-gradient-to-r from-slate-700 to-slate-800 text-white p-4 rounded-xl shadow-lg flex items-center justify-center space-x-3 hover:from-slate-600 hover:to-slate-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-500 transition duration-300 ease-in-out border border-slate-600"
-            >
+            <button onClick={handleRegisterRemote} className={brand.secondary}>
               <Image src={logoOAuth} alt="42 logo" width={24} height={24} />
               <span className="text-lg font-semibold">Sign up with 42</span>
-            </motion.button>
+            </button>
           </div>
 
           <div className="relative my-6">
@@ -195,19 +169,19 @@ export default function CreateAccount() {
               <div className="w-full border-t border-gray-600"></div>
             </div>
             <div className="relative flex justify-center text-sm">
-              <span className="px-2 bg-transparent text-gray-400">or continue with</span>
+              <span className="px-2 bg-brand-bg text-gray-500">or with your email</span>
             </div>
           </div></>}
 
-          <form className="space-y-6" onSubmit={handleSubmit}>
-            <div className="flex flex-col lg:flex-row space-y-4 lg:space-y-0 lg:space-x-4">
+          <form className="space-y-4" onSubmit={handleSubmit}>
+            <div className="flex flex-col gap-4 sm:flex-row">
               <div className="flex-1">
                 <input
                   autoComplete="off"
                   type="text"
                   name="firstName"
-                  placeholder="First Name"
-                  className="w-full bg-slate-800/50 p-4 rounded-xl text-white outline-none border border-slate-700 focus:border-cyan-500 transition-colors placeholder-gray-400"
+                  placeholder="First name"
+                  className={brand.input}
                   ref={inputFname}
                   onChange={handleInputChange}
                 />
@@ -218,8 +192,8 @@ export default function CreateAccount() {
                   autoComplete="off"
                   type="text"
                   name="lastName"
-                  placeholder="Last Name"
-                  className="w-full bg-slate-800/50 p-4 rounded-xl text-white outline-none border border-slate-700 focus:border-cyan-500 transition-colors placeholder-gray-400"
+                  placeholder="Last name"
+                  className={brand.input}
                   ref={inputLname}
                   onChange={handleInputChange}
                 />
@@ -233,7 +207,7 @@ export default function CreateAccount() {
                 type="text"
                 name="username"
                 placeholder="Username"
-                className="w-full bg-slate-800/50 p-4 rounded-xl text-white outline-none border border-slate-700 focus:border-cyan-500 transition-colors placeholder-gray-400"
+                className={brand.input}
                 ref={inputUsername}
                 onChange={handleInputChange}
               />
@@ -246,7 +220,7 @@ export default function CreateAccount() {
                 type="email"
                 name="email"
                 placeholder="Email"
-                className="w-full bg-slate-800/50 p-4 rounded-xl text-white outline-none border border-slate-700 focus:border-cyan-500 transition-colors placeholder-gray-400"
+                className={brand.input}
                 ref={inputEmail}
                 onChange={handleInputChange}
               />
@@ -267,7 +241,7 @@ export default function CreateAccount() {
                     type={hidePass ? 'password' : 'text'}
                     name="password"
                     placeholder="Password"
-                    className="w-full bg-slate-800/50 p-4 rounded-xl text-white outline-none border border-slate-700 focus:border-cyan-500 transition-colors placeholder-gray-400 pr-12"
+                    className={`${brand.input} pr-12`}
                     ref={inputPassword}
                     onChange={handleInputChange}
                   />
@@ -287,8 +261,8 @@ export default function CreateAccount() {
                     autoComplete="off"
                     type={hideConfirmPass ? 'password' : 'text'}
                     name="confirmPassword"
-                    placeholder="Confirm Password"
-                    className="w-full bg-slate-800/50 p-4 rounded-xl text-white outline-none border border-slate-700 focus:border-cyan-500 transition-colors placeholder-gray-400 pr-12"
+                    placeholder="Repeat password"
+                    className={`${brand.input} pr-12`}
                     ref={inputConfirmPassword}
                     onChange={handleInputChange}
                   />
@@ -297,29 +271,12 @@ export default function CreateAccount() {
               </div>
             </div>
             
-            <motion.button 
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              type="submit"
-              className="w-full bg-gradient-to-r from-cyan-600 to-purple-600 text-white p-4 rounded-xl font-semibold text-lg shadow-lg hover:from-cyan-500 hover:to-purple-500 transition-all duration-300"
-            >
-              Create Account
-            </motion.button>
+            <button type="submit" className={brand.primary}>
+              Create account
+            </button>
             
             {error.general && <p className="text-red-400 text-center mt-4">{error.general}</p>}
           </form>
-          
-          <div className="mt-6 text-center">
-            <p className="text-gray-300">
-              Already have an account?{' '}
-              <Link href="/signin" className="text-cyan-400 hover:text-cyan-300 font-medium transition-colors">
-                Sign In
-              </Link>
-            </p>
-          </div>
-          
-        </motion.div>
-      </div>
-    </div>
+    </AuthShell>
   );
 }

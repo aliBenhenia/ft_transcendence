@@ -242,7 +242,7 @@ function OneVone() {
             className="w-full h-auto bg-cover bg-center border-2 border-white rounded-lg"
             style={{
               backgroundImage: `url('${backgroundImage}')`,
-              backgroundColor: '#2d2350',
+              backgroundColor: '#1d2026',
             }}
           ></canvas>
         </div>

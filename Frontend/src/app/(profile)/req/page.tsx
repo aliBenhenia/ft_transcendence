@@ -50,7 +50,7 @@ const CardWrapper = ({ children }: { children: React.ReactNode }) => (
     initial={{ opacity: 0, y: 20 }}
     animate={{ opacity: 1, y: 0 }}
     exit={{ opacity: 0, y: -20 }}
-    className="bg-gradient-to-r from-purple-900 via-indigo-900 to-blue-900 p-4 rounded-2xl shadow-lg mb-4 backdrop-blur-sm border border-white/10"
+    className="bg-brand-surface p-4 rounded-2xl mb-4 border border-brand-line"
   >
     {children}
   </motion.div>

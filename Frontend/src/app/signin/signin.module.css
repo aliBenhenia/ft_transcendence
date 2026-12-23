@@ -1,11 +1,11 @@
 .singin 
 {
     /* background-image: linear-gradient(to top, #000000 0%, #2D2E44 100%); */
-    background-image: linear-gradient(to top, #001529 0%, #07325F 100%);
+    background-image: linear-gradient(to top, #0a0b0d 0%, #14161a 100%);
 }
   
 .box {
-  background-color: #001529;
+  background-color: #0a0b0d;
   color: white;
   padding: 20px;
   border-radius: 10px;
@@ -23,7 +23,7 @@
 .box button
 {
   padding: .9rem;
-  background-color: #07325F;
+  background-color: #14161a;
 }
 
 .firstSide

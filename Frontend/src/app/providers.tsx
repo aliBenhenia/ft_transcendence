@@ -8,17 +8,17 @@ import store from '@/store/store';
 // Same colors as the landing and sign-up pages, so the app feels like one product.
 const brandTheme = {
   token: {
-    colorPrimary: '#8b5cf6',
-    colorInfo: '#06b6d4',
+    colorPrimary: '#ff4d2e',
+    colorInfo: '#ffd23f',
     borderRadius: 10,
     fontFamily: 'inherit',
   },
   components: {
     Menu: {
-      darkItemBg: '#120e24',
-      darkSubMenuItemBg: '#120e24',
-      darkItemSelectedBg: '#7c3aed',
-      darkItemHoverBg: 'rgba(139, 92, 246, 0.15)',
+      darkItemBg: '#0a0b0d',
+      darkSubMenuItemBg: '#0a0b0d',
+      darkItemSelectedBg: '#ff4d2e',
+      darkItemHoverBg: 'rgba(255, 77, 46, 0.12)',
     },
   },
 };

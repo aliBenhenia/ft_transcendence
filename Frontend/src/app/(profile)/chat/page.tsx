@@ -304,7 +304,7 @@ export default function ChatPage() {
               <IoSearchSharp className="h-5 w-5 absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
             </div>
           </div>
-          {error && <div className="p-4 text-red-500">{error}</div>}
+          {error && <div className={`p-4 text-sm ${error.startsWith("No friends") ? "text-gray-400" : "text-red-400"}`}>{error}</div>}
           <ul className="space-y-2 p-4">
             {filteredUsers?.map((user:any) => (
               <li key={user.username}>

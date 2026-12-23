@@ -53,125 +53,75 @@ function PingPongGame() {
     );
   };
 
+  const modes = [
+    { title: "Online", note: "Match a real player", icon: <IoGameController className="h-6 w-6" />, onClick: handleStartGame, main: true },
+    { title: "Local", note: "Two players, one keyboard", icon: <IoGameController className="h-6 w-6" />, onClick: handlePlayLocally },
+    { title: "vs AI", note: `Bot level: ${botLevel}`, icon: <SiProbot className="h-6 w-6" />, onClick: handlePlayWithBot },
+  ];
+  const chip = (on: boolean) =>
+    `rounded-full border px-4 py-1.5 text-sm font-semibold capitalize transition ${on ? "border-brand-accent bg-brand-accent text-white" : "border-brand-line text-gray-300 hover:border-gray-400"}`;
+
   return (
-    <div className="flex flex-col gap-4 p-4 h-full">
-      <div className="flex flex-col md:flex-row gap-4 w-full">
-        {/* Settings Column (left side) */}
-        <div className="flex flex-col bg-blue-50 rounded w-full md:w-1/2">
-          <header className="bg-blue-400">
-            <h1 className="text-xl text-center text-[#041b34] font-bold">Game Settings</h1>
-          </header>
-          <div className="my-6 md:my-24">
-            <div>
-              <h2 className="text-xl text-center py-3 text-[#083b71] font-semibold">Custom Settings</h2>
-              <div className="flex justify-center space-x-4">
-                <button
-                  className={`px-4 py-2 rounded ${!customSettingsEnabled ? "bg-blue-400 text-white" : "bg-gray-200 text-black"}`}
-                  onClick={() => handleCustomSettings(false)}
-                >
-                  OFF
-                </button>
-                <button
-                  className={`px-4 py-2 rounded ${customSettingsEnabled ? "bg-blue-400 text-white" : "bg-gray-200 text-black"}`}
-                  onClick={() => handleCustomSettings(true)}
-                >
-                  ON
-                </button>
-              </div>
-            </div>
-            <div className={customSettingsEnabled ? "" : "pointer-events-none opacity-50"}>
-              <h2 className="text-xl text-center py-3 text-[#083b71] font-semibold">Score to win</h2>
-              <div className="flex justify-center space-x-4">
-                {[3, 5, 8, 10].map((score) => (
-                  <button
-                    key={score}
-                    className={`px-4 py-2 rounded ${scoreToWin === score ? "bg-blue-400 text-white" : "bg-gray-200 text-black"}`}
-                    onClick={() => customSettingsEnabled && setScoreToWin(score)}
-                  >
-                    {score}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className={customSettingsEnabled ? "" : "pointer-events-none opacity-50"}>
-              <h2 className="text-xl text-center py-3 text-[#083b71] font-semibold">Bot level (for bot game only)</h2>
-              <div className="flex justify-center">
-                {["easy", "medium", "hard"].map((level) => (
-                  <button
-                    key={level}
-                    className={`px-4 py-2 rounded ${botLevel === level ? "bg-blue-400 text-white" : "bg-gray-200 text-black"}`}
-                    onClick={() => customSettingsEnabled && setBotLevel(level)}
-                  >
-                    {level}
-                  </button>
-                ))}
-              </div>
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 p-4 pb-12 text-white sm:p-8">
+      <header>
+        <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Play</h1>
+        <p className="mt-1 text-gray-400">Pick a mode. First to {scoreToWin} wins.</p>
+      </header>
+
+      <div className="grid gap-3 sm:grid-cols-3">
+        {modes.map((m) => (
+          <button
+            key={m.title}
+            onClick={m.onClick}
+            className={`group flex items-center gap-4 rounded-2xl border p-5 text-left sm:flex-col sm:items-start sm:gap-6 sm:p-6 transition hover:-translate-y-0.5 ${m.main ? "border-brand-accent bg-brand-accent hover:bg-[#ff6447]" : "border-brand-line bg-brand-surface hover:border-gray-500"}`}
+          >
+            <span className={`grid h-11 w-11 place-items-center rounded-xl ${m.main ? "bg-white/20" : "bg-brand-raised text-brand-cyan"}`}>{m.icon}</span>
+            <span>
+              <span className="block text-2xl font-extrabold">{m.title}</span>
+              <span className={`mt-1 block text-sm ${m.main ? "text-white/80" : "text-gray-400"}`}>{m.note}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+
+      <section className="grid gap-6 rounded-2xl border border-brand-line bg-brand-surface p-6 lg:grid-cols-[1fr_1.3fr]">
+        <div className="space-y-6">
+          <div>
+            <p className="mb-2 text-xs font-bold uppercase tracking-widest text-gray-500">Score to win</p>
+            <div className="flex flex-wrap gap-2">
+              {[3, 5, 8, 10].map((score) => (
+                <button key={score} className={chip(scoreToWin === score)} onClick={() => { setCustomSettingsEnabled(true); setScoreToWin(score); }}>{score}</button>
+              ))}
             </div>
           </div>
-        </div>
-
-        {/* Maps Column (right side) */}
-        <div className="flex flex-col bg-blue-50 rounded w-full md:w-1/2">
-          <header className="bg-blue-300">
-            <h1 className="text-xl text-center text-[#041b34] font-bold">Maps</h1>
-          </header>
           <div>
-            <h2 className="text-center text-xl mb-4 font-semibold text-[#083b71] mt-3">Choose your favorite Map</h2>
-            <div className={`grid grid-cols-3 gap-3 m-4 md:m-9 md:grid-cols-2 lg:grid-cols-3 ${customSettingsEnabled ? "" : "pointer-events-none opacity-50"}`}>
-              {[
-                { name: "Board 1", url: "/board 1.jpeg" },
-                { name: "Board 2", url: "/board 2.jpeg" },
-                { name: "Board 3", url: "/board 3.avif" },
-              ].map((map) => (
-                <div
-                  key={map.name}
-                  className={`w-full h-28 md:h-48 rounded bg-cover bg-center relative cursor-pointer ${selectedMap === map.name ? "ring-4 ring-blue-400" : ""}`}
-                  style={{ backgroundImage: `url('${map.url}')` }}
-                  onClick={() => customSettingsEnabled && setSelectedMap(map.name)}
-                >
-                  <div className="absolute bottom-0 w-full bg-black bg-opacity-50 text-white text-center py-2 rounded-b">
-                    {map.name}
-                  </div>
-                </div>
+            <p className="mb-2 text-xs font-bold uppercase tracking-widest text-gray-500">AI level</p>
+            <div className="flex flex-wrap gap-2">
+              {["easy", "medium", "hard"].map((level) => (
+                <button key={level} className={chip(botLevel === level)} onClick={() => { setCustomSettingsEnabled(true); setBotLevel(level); }}>{level}</button>
               ))}
             </div>
           </div>
         </div>
-      </div>
-
-      {/* Buttons Section at the Bottom */}
-      <div className="w-full flex flex-wrap justify-center items-center gap-4 mt-4 pb-6">
         <div>
-          {/* Start Game Button */}
-          <button
-            className="bg-gradient-to-r from-blue-500 to-blue-700 text-white p-3 rounded-lg flex justify-center items-center gap-2 shadow-md hover:shadow-lg hover:from-blue-600 hover:to-blue-800 active:shadow-inner transition duration-200"
-            onClick={handleStartGame}
-          >
-            <IoGameController className="text-xl" />
-            <span className="text-lg font-semibold">Play Online</span>
-          </button>
+          <p className="mb-2 text-xs font-bold uppercase tracking-widest text-gray-500">Table</p>
+          <div className="grid grid-cols-3 gap-3">
+            {[
+              { name: "Board 1", url: "/board 1.jpeg" },
+              { name: "Board 2", url: "/board 2.jpeg" },
+              { name: "Board 3", url: "/board 3.avif" },
+            ].map((map) => (
+              <button
+                key={map.name}
+                aria-label={map.name}
+                className={`aspect-[4/3] rounded-xl bg-cover bg-center transition ${selectedMap === map.name ? "ring-2 ring-brand-accent ring-offset-2 ring-offset-brand-surface" : "opacity-60 hover:opacity-100"}`}
+                style={{ backgroundImage: `url('${map.url}')` }}
+                onClick={() => { setCustomSettingsEnabled(true); setSelectedMap(map.name); }}
+              />
+            ))}
+          </div>
         </div>
-        <div>
-          {/* Play locally with friends */}
-          <button
-            className="bg-gradient-to-l from-green-300 to-green-700 text-white p-3 rounded-lg flex justify-center items-center gap-2 shadow-md hover:shadow-lg hover:from-green-600 hover:to-green-800 active:shadow-inner transition duration-200"
-            onClick={handlePlayLocally}
-          >
-            <IoGameController className="text-xl" />
-            <span className="text-lg font-semibold">Play Local</span>
-          </button>
-        </div>
-        <div>
-          {/* Play with Bot Button */}
-          <button
-            className="bg-gradient-to-r from-green-500 to-green-700 text-white p-3 rounded-lg flex justify-center items-center gap-2 shadow-md hover:shadow-lg hover:from-green-600 hover:to-green-800 active:shadow-inner transition duration-200"
-            onClick={handlePlayWithBot}
-          >
-            <SiProbot className="text-xl" />
-            <span className="text-lg font-semibold">Play with AI</span>
-          </button>
-        </div>
-      </div>
+      </section>
     </div>
   );
 }
